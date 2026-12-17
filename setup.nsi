@@ -59,6 +59,10 @@ Section "SpaceFinder" SEC_MAIN
   SetOutPath $INSTDIR
   File "dist/${APP_EXE}"
 
+  ; License texts for distribution
+  File "LICENSE"
+  File "licenses\ThirdParty-Licenses.txt"
+
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "Software\${APP_NAME}" "InstallDir" $INSTDIR
 
@@ -93,6 +97,8 @@ Section "Uninstall"
   !insertmacro MUI_STARTMENU_GETFOLDER Application $StartMenuFolder
 
   Delete "$INSTDIR\${APP_EXE}"
+  Delete "$INSTDIR\LICENSE"
+  Delete "$INSTDIR\ThirdParty-Licenses.txt"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
 
