@@ -9,7 +9,7 @@
 !define APP_PUBLISHER "Daniyar"
 
 Name "${APP_NAME} ${APP_VERSION}"
-OutFile "dist/SpaceFinder-Setup-${APP_VERSION}.exe"
+OutFile "SpaceFinder-Setup-${APP_VERSION}.exe"
 
 ; Per-user installation - no UAC prompt
 InstallDir "$LOCALAPPDATA\Programs\${APP_NAME}"
@@ -57,11 +57,11 @@ Section "SpaceFinder" SEC_MAIN
   SectionIn RO
   SetShellVarContext current
   SetOutPath $INSTDIR
-  File "dist/${APP_EXE}"
+  File "${APP_EXE}"
 
   ; License texts for distribution
   File "LICENSE"
-  File "licenses\ThirdParty-Licenses.txt"
+  File "ThirdParty-Licenses.txt"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "Software\${APP_NAME}" "InstallDir" $INSTDIR

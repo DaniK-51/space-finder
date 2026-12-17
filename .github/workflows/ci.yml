@@ -45,17 +45,24 @@ jobs:
       - name: Package installer (NSIS)
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
           choco install nsis -y --no-progress
           $env:Path += ";C:\Program Files (x86)\NSIS"
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item target/release/spacefinder.exe dist/spacefinder.exe
-          Copy-Item .github/installer/setup.nsi setup.nsi
+          # Stage everything next to the script: all NSIS paths are plain
+          # file names, so packaging is independent of path resolution rules.
+          New-Item -ItemType Directory -Force staging | Out-Null
+          Copy-Item target/release/spacefinder.exe staging/spacefinder.exe
+          Copy-Item LICENSE staging/LICENSE
+          Copy-Item licenses/ThirdParty-Licenses.txt staging/ThirdParty-Licenses.txt
+          Copy-Item .github/installer/setup.nsi staging/setup.nsi
+          Get-ChildItem staging | Select-Object Name, Length
+          Set-Location staging
           makensis setup.nsi
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
           name: spacefinder-windows
           path: |
-            dist/spacefinder.exe
-            dist/SpaceFinder-Setup-*.exe
+            staging/spacefinder.exe
+            staging/SpaceFinder-Setup-*.exe
           if-no-files-found: error
