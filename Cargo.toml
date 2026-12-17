@@ -10,7 +10,7 @@ egui_extras = "0.38"
 rayon = "1"
 chrono = "0.4"
 regex = "1"
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 rfd = "0.15"
 
 [profile.release]
