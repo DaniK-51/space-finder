@@ -35,6 +35,14 @@ Example: `feat(scanner): skip hidden Windows system folders`
 - One index snapshot per root: a new scan replaces the previous snapshot
   (`src/index.rs`).
 
+## Releases
+
+Pushing a tag `vX.Y.Z` triggers the release workflow
+(`.github/workflows/release.yml`): it builds the exe and the installer,
+generates SHA256 checksums and publishes a GitHub Release with auto-generated
+notes. Keep the versions in `Cargo.toml` and `.github/installer/setup.nsi`
+equal to the tag.
+
 ## Third-party licenses
 
 License texts of dependencies are part of the installer payload. After changing

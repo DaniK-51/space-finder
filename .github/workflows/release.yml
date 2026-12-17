@@ -1,0 +1,60 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build & publish release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Package installer (NSIS)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install nsis -y --no-progress
+          $env:Path += ";C:\Program Files (x86)\NSIS"
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          New-Item -ItemType Directory -Force staging | Out-Null
+          Copy-Item target/release/spacefinder.exe staging/spacefinder.exe
+          Copy-Item LICENSE staging/LICENSE
+          Copy-Item licenses/ThirdParty-Licenses.txt staging/ThirdParty-Licenses.txt
+          Copy-Item .github/installer/setup.nsi staging/setup.nsi
+          Set-Location staging
+          makensis /DAPP_VERSION=$version setup.nsi
+          Get-ChildItem staging | Select-Object Name, Length
+          $hashes = Get-ChildItem *.exe | ForEach-Object {
+            "$( (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() )  $( $_.Name )"
+          }
+          $hashes | Set-Content -Path SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create "${{ github.ref_name }}" `
+            --verify-tag `
+            --title "SpaceFinder ${{ github.ref_name }}" `
+            --generate-notes `
+            staging/spacefinder.exe `
+            staging/SpaceFinder-Setup-*.exe `
+            staging/SHA256SUMS.txt
