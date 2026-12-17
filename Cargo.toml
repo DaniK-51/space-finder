@@ -1,0 +1,20 @@
+[package]
+name = "spacefinder"
+version = "0.1.0"
+edition = "2021"
+description = "Проводник для поиска и визуализации самых больших файлов"
+
+[dependencies]
+eframe = "0.31"
+egui_extras = "0.31"
+rayon = "1"
+chrono = "0.4"
+regex = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rfd = "0.15"
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 1
+strip = true
