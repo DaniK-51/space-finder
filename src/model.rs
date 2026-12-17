@@ -307,6 +307,11 @@ mod tests {
     }
 
     #[test]
+    fn human_size_boundary_precision() {
+        assert_eq!(human_size(2048), "2.00 KB");
+    }
+
+    #[test]
     fn percent_shares() {
         assert_eq!(percent(50, 100), 50.0);
         assert_eq!(percent(1, 0), 0.0);
