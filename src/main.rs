@@ -9,7 +9,7 @@ mod ui;
 fn main() -> Result<(), eframe::Error> {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("SpaceFinder — самые большие файлы")
+            .with_title("SpaceFinder — largest files explorer")
             .with_inner_size([1280.0, 820.0])
             .with_min_inner_size([940.0, 620.0]),
         ..Default::default()

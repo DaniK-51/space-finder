@@ -1,4 +1,4 @@
-//! Таблица файлов: сортировка, выбор, действия.
+//! File table: sorting, selection, actions.
 
 use std::path::PathBuf;
 
@@ -8,7 +8,7 @@ use egui_extras::{Column, TableBuilder};
 use super::{open_path, reveal_in_explorer, App, SortKey};
 use crate::model::{format_time, human_size, percent};
 
-/// Действия, накопленные при отрисовке таблицы (применяются после).
+/// Actions collected while drawing the table (applied afterwards).
 #[derive(Default)]
 struct Actions {
     sort: Option<SortKey>,
@@ -42,27 +42,27 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
             .striped(true)
             .resizable(true)
             .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-            .column(Column::remainder().at_least(170.0)) // Имя
-            .column(Column::exact(96.0)) // Размер
-            .column(Column::exact(96.0)) // На диске
+            .column(Column::remainder().at_least(170.0)) // Name
+            .column(Column::exact(96.0)) // Size
+            .column(Column::exact(96.0)) // On disk
             .column(Column::exact(58.0)) // %
-            .column(Column::exact(88.0)) // Тип
-            .column(Column::exact(116.0)) // Изменён
-            .column(Column::remainder().at_least(130.0)) // Папка
+            .column(Column::exact(88.0)) // Type
+            .column(Column::exact(116.0)) // Modified
+            .column(Column::remainder().at_least(130.0)) // Folder
             .header(24.0, |mut header| {
                 header.col(|ui| {
-                    if sort_label(ui, "Имя", SortKey::Name, *sort, *sort_desc).clicked() {
+                    if sort_label(ui, "Name", SortKey::Name, *sort, *sort_desc).clicked() {
                         header_click = Some(SortKey::Name);
                     }
                 });
                 header.col(|ui| {
-                    if sort_label(ui, "Размер", SortKey::Size, *sort, *sort_desc).clicked() {
+                    if sort_label(ui, "Size", SortKey::Size, *sort, *sort_desc).clicked() {
                         header_click = Some(SortKey::Size);
                     }
                 });
                 header.col(|ui| {
-                    if sort_label(ui, "На диске", SortKey::OnDisk, *sort, *sort_desc)
-                        .on_hover_text("Сколько файл реально занимает на диске")
+                    if sort_label(ui, "On disk", SortKey::OnDisk, *sort, *sort_desc)
+                        .on_hover_text("How much the file actually occupies on disk")
                         .clicked()
                     {
                         header_click = Some(SortKey::OnDisk);
@@ -72,17 +72,17 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                     ui.label(RichText::new("%").strong());
                 });
                 header.col(|ui| {
-                    if sort_label(ui, "Тип", SortKey::Ext, *sort, *sort_desc).clicked() {
+                    if sort_label(ui, "Type", SortKey::Ext, *sort, *sort_desc).clicked() {
                         header_click = Some(SortKey::Ext);
                     }
                 });
                 header.col(|ui| {
-                    if sort_label(ui, "Изменён", SortKey::Modified, *sort, *sort_desc).clicked() {
+                    if sort_label(ui, "Modified", SortKey::Modified, *sort, *sort_desc).clicked() {
                         header_click = Some(SortKey::Modified);
                     }
                 });
                 header.col(|ui| {
-                    ui.label(RichText::new("Папка").strong());
+                    ui.label(RichText::new("Folder").strong());
                 });
             })
             .body(|body| {
@@ -96,7 +96,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         .map(|p| p.display().to_string())
                         .unwrap_or_default();
 
-                    // Имя + контекстное меню.
+                    // Name + context menu.
                     row.col(|ui| {
                         paint_sel(ui, is_sel, sel_color);
                         let name_text = if f.size > 0 && f.on_disk == 0 {
@@ -119,22 +119,22 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                             actions.open = Some(f.path.clone());
                         }
                         resp.context_menu(|ui| {
-                            if ui.button("Показать в проводнике").clicked() {
+                            if ui.button("Reveal in Explorer").clicked() {
                                 actions.reveal = Some(f.path.clone());
                                 ui.close_menu();
                             }
-                            if ui.button("Открыть").clicked() {
+                            if ui.button("Open").clicked() {
                                 actions.open = Some(f.path.clone());
                                 ui.close_menu();
                             }
-                            if ui.button("Копировать путь").clicked() {
+                            if ui.button("Copy path").clicked() {
                                 actions.copy = Some(f.path.clone());
                                 ui.close_menu();
                             }
                         });
                     });
 
-                    // Размер.
+                    // Size.
                     row.col(|ui| {
                         paint_sel(ui, is_sel, sel_color);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -152,7 +152,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         });
                     });
 
-                    // На диске.
+                    // On disk.
                     row.col(|ui| {
                         paint_sel(ui, is_sel, sel_color);
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -181,7 +181,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         });
                     });
 
-                    // % от корня.
+                    // % of root.
                     row.col(|ui| {
                         paint_sel(ui, is_sel, sel_color);
                         ui.label(
@@ -192,7 +192,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         );
                     });
 
-                    // Тип.
+                    // Type.
                     row.col(|ui| {
                         paint_sel(ui, is_sel, sel_color);
                         let t = if f.ext.is_empty() {
@@ -203,7 +203,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         ui.label(RichText::new(t).monospace().weak().small());
                     });
 
-                    // Изменён.
+                    // Modified.
                     row.col(|ui| {
                         paint_sel(ui, is_sel, sel_color);
                         ui.label(
@@ -214,7 +214,7 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         );
                     });
 
-                    // Папка.
+                    // Folder.
                     row.col(|ui| {
                         paint_sel(ui, is_sel, sel_color);
                         let p = truncate(&parent, ui.available_width(), 11.5);
@@ -242,16 +242,16 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
     }
     if let Some(p) = actions.copy {
         ui.ctx().copy_text(p.display().to_string());
-        app.status = "Путь скопирован в буфер обмена".into();
+        app.status = "Path copied to clipboard".into();
     }
     if let Some(p) = actions.reveal {
         if !reveal_in_explorer(&p) {
-            app.status = "Не удалось показать в проводнике: файл не найден?".into();
+            app.status = "Failed to reveal in Explorer: file not found?".into();
         }
     }
     if let Some(p) = actions.open {
         if !open_path(&p) {
-            app.status = "Не удалось открыть файл".into();
+            app.status = "Failed to open the file".into();
         }
     }
 }
@@ -262,18 +262,18 @@ fn paint_sel(ui: &mut egui::Ui, is_sel: bool, color: Color32) {
     }
 }
 
-/// Пояснение про размер на диске (для подсказки).
+/// On-disk size note (for the tooltip).
 fn disk_note(f: &crate::model::FileEntry) -> Option<&'static str> {
     if f.size > 0 && f.on_disk == 0 {
-        Some("Выгружен в облако — почти не занимает места на диске")
+        Some("Offloaded to the cloud - takes almost no disk space")
     } else if f.on_disk < f.size {
-        Some("Занимает на диске меньше: сжат или разреженный")
+        Some("Takes less on disk: compressed or sparse")
     } else {
         None
     }
 }
 
-/// Подпись заголовка с маркером сортировки.
+/// Sortable header label with a sort marker.
 fn sort_label(
     ui: &mut egui::Ui,
     text: &str,
@@ -293,7 +293,7 @@ fn sort_label(
     )
 }
 
-/// Обрезает строку по числу символов, примерно влезающему в `width`.
+/// Truncates a string to the number of chars that roughly fit `width`.
 fn truncate(s: &str, width: f32, font_size: f32) -> String {
     let max_chars = ((width - 10.0) / (font_size * 0.52)).max(3.0) as usize;
     if s.chars().count() <= max_chars {

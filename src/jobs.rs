@@ -1,6 +1,6 @@
-//! Фоновые задачи интерфейса: загрузка снимков из индекса и построение
-//! отфильтрованного/отсортированного списка файлов. Тяжёлая работа никогда
-//! не выполняется в UI-потоке — окно всегда отзывчиво.
+//! Background jobs for the UI: loading snapshots from the index and building
+//! the filtered/sorted file list. Heavy work never runs on the UI thread -
+//! the window always stays responsive.
 
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -9,11 +9,11 @@ use std::sync::Arc;
 use crate::index::Index;
 use crate::model::{build_view, Prepared, ScanResult, ViewSpec};
 
-/// Задание для фонового потока.
+/// A job for the background thread.
 pub enum Job {
-    /// Загрузить снимок из индекса.
+    /// Load a snapshot from the index.
     LoadScan { id: i64 },
-    /// Построить список файлов по фильтрам. `seq` — номер запроса (защита от гонок).
+    /// Build the file list by filters. `seq` is the request number (stale-response guard).
     BuildView {
         result: Arc<ScanResult>,
         spec: ViewSpec,
@@ -21,22 +21,22 @@ pub enum Job {
     },
 }
 
-/// Событие от фонового потока.
+/// An event from the background thread.
 pub enum JobEvent {
     Loaded(Box<Prepared>),
     LoadFailed(String),
     ViewDone { seq: u64, view: Vec<u32> },
 }
 
-/// Ручка на пул фоновых задач.
+/// Handle to the background job pool.
 pub struct Jobs {
     pub tx: Sender<Job>,
     pub rx: Receiver<JobEvent>,
-    /// Прогресс текущей фоновой операции (прочитано/сохранено строк).
+    /// Progress of the current background operation (rows read/saved).
     pub progress: Arc<AtomicU64>,
 }
 
-/// Запускает единственный рабочий поток задач.
+/// Starts the single job worker thread.
 pub fn start() -> Jobs {
     let (tx, job_rx) = channel::<Job>();
     let (event_tx, rx) = channel::<JobEvent>();

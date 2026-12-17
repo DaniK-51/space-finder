@@ -6,7 +6,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::model::{DirAgg, FileEntry, ScanResult};
 
-/// Информация о сохранённом снимке сканирования.
+/// Information about a stored scan snapshot.
 #[derive(Clone, Debug)]
 pub struct ScanInfo {
     pub id: i64,
@@ -18,19 +18,19 @@ pub struct ScanInfo {
     pub duration_ms: u64,
 }
 
-/// SQLite-индекс: снимки сканирований, чтобы не пересчитывать каждый раз.
+/// SQLite index of scan snapshots, so nothing is recomputed on every run.
 pub struct Index {
     conn: Connection,
 }
 
 impl Index {
-    /// Открывает индекс в `%LOCALAPPDATA%\SpaceFinder\index.db` (Windows).
+    /// Opens the index at `%LOCALAPPDATA%\SpaceFinder\index.db` (Windows).
     pub fn open_default() -> Result<Index, String> {
         let base = std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("."));
         let dir = base.join("SpaceFinder");
-        // Миграция данных старого имени приложения (SizeFinder → SpaceFinder).
+        // Migrate data from the old app name (SizeFinder -> SpaceFinder).
         if !dir.join("index.db").exists() {
             let old = base.join("SizeFinder");
             if old.join("index.db").exists() {
@@ -80,16 +80,16 @@ impl Index {
             ",
         )
         .map_err(|e| e.to_string())?;
-        // Миграция старых баз: добавляем колонки, если их нет.
+        // Migrate old databases: add columns if missing.
         let _ = conn.execute("ALTER TABLE entries ADD COLUMN on_disk INTEGER", []);
         let _ = conn.execute("ALTER TABLE dir_stats ADD COLUMN on_disk_size INTEGER", []);
         Ok(Index { conn })
     }
 
-    /// Сохраняет снимок; возвращает id снимка. `progress` — счётчик сохранённых строк.
+    /// Saves a snapshot; returns the snapshot id. `progress` counts saved rows.
     ///
-    /// Старые снимки того же корня удаляются: в списке всегда один
-    /// (последний) снимок на папку.
+    /// Older snapshots of the same root are removed: the list always holds
+    /// one (the latest) snapshot per folder.
     pub fn save_scan(
         &self,
         r: &ScanResult,
@@ -159,7 +159,7 @@ impl Index {
             }
         }
 
-        // Один корень — один снимок: удаляем старые снимки этой же папки.
+        // One root, one snapshot: delete older snapshots of the same folder.
         let root_str = r.root.to_string_lossy();
         tx.execute(
             "DELETE FROM entries WHERE scan_id IN
@@ -183,7 +183,7 @@ impl Index {
         Ok(scan_id)
     }
 
-    /// Список снимков, новые первыми.
+    /// Snapshot list, newest first.
     pub fn list_scans(&self, limit: u32) -> Vec<ScanInfo> {
         let mut stmt = match self.conn.prepare(
             "SELECT id, root, scanned_at_ms, total_size, file_count, dir_count, duration_ms
@@ -209,7 +209,7 @@ impl Index {
         }
     }
 
-    /// Загружает снимок из индекса. `progress` — счётчик прочитанных строк.
+    /// Loads a snapshot from the index. `progress` counts rows read.
     pub fn load_scan(
         &self,
         scan_id: i64,
@@ -224,7 +224,7 @@ impl Index {
             )
             .optional()
             .map_err(|e| e.to_string())?;
-        let root = PathBuf::from(root.ok_or("снимок не найден")?);
+        let root = PathBuf::from(root.ok_or("snapshot not found")?);
 
         let mut files = Vec::new();
         {
@@ -315,7 +315,7 @@ impl Index {
         })
     }
 
-    /// Удаляет снимок и его данные.
+    /// Deletes a snapshot and its data.
     pub fn delete_scan(&self, scan_id: i64) -> Result<(), String> {
         self.conn
             .execute("DELETE FROM scans WHERE id = ?1", params![scan_id])
@@ -387,13 +387,13 @@ mod tests {
         assert_eq!(scans[0].total_size, 30);
         assert_eq!(scans[0].id, id);
 
-        // Повторное сканирование того же корня заменяет снимок, а не дублирует.
+        // Rescanning the same root replaces the snapshot instead of duplicating it.
         let id2 = index.save_scan(&r, None).unwrap();
         let scans = index.list_scans(10);
         assert_eq!(scans.len(), 1);
         assert_eq!(scans[0].id, id2);
         assert!(index.load_scan(id2, None).is_ok());
-        // Старый снимок того же корня удалён.
+        // The old snapshot of the same root is gone.
         assert!(index.load_scan(id, None).is_err());
 
         let loaded = index.load_scan(id2, None).unwrap();

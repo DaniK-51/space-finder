@@ -2,33 +2,33 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-/// Файл, найденный при сканировании.
+/// A file found during scanning.
 #[derive(Clone, Debug)]
 pub struct FileEntry {
     pub path: PathBuf,
     pub name: String,
     pub ext: String,
-    /// Логический размер (сколько весит файл).
+    /// Logical size (how much the file weighs).
     pub size: u64,
-    /// Реально занятые байты на диске (сжатие, sparse, выгрузка в облако).
+    /// Bytes actually occupied on disk (compression, sparse, cloud offload).
     pub on_disk: u64,
     pub modified_ms: Option<i64>,
 }
 
-/// Агрегированная статистика папки (рекурсивно).
+/// Aggregated folder statistics (recursive).
 #[derive(Clone, Copy, Debug, Default)]
 pub struct DirAgg {
-    /// Суммарный логический размер всех файлов в поддереве.
+    /// Total logical size of all files in the subtree.
     pub total_size: u64,
-    /// Суммарный размер на диске всех файлов в поддереве.
+    /// Total on-disk size of all files in the subtree.
     pub on_disk_size: u64,
-    /// Количество файлов в поддереве.
+    /// Number of files in the subtree.
     pub file_count: u64,
-    /// Количество подпапок в поддереве (не считая саму папку).
+    /// Number of subfolders in the subtree (excluding the folder itself).
     pub dir_count: u64,
 }
 
-/// Полный результат сканирования корня.
+/// Full scan result for a root.
 #[derive(Clone, Debug, Default)]
 pub struct ScanResult {
     pub root: PathBuf,
@@ -42,12 +42,12 @@ pub struct ScanResult {
     pub scanned_at_ms: i64,
 }
 
-/// Какой размер показывать/сортировать.
+/// Which size to display and sort by.
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
 pub enum Metric {
-    /// Сколько файл весит.
+    /// How much the file weighs.
     Logical,
-    /// Сколько файл занимает на диске.
+    /// How much the file occupies on disk.
     OnDisk,
 }
 
@@ -64,7 +64,7 @@ impl Metric {
     }
 }
 
-/// Столбец сортировки списка файлов.
+/// Sort column of the file list.
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
 pub enum SortKey {
     Name,
@@ -74,13 +74,13 @@ pub enum SortKey {
     Modified,
 }
 
-/// Статистика по расширениям: (расширение, размер, на диске, количество).
+/// Extension statistics: (extension, size, on-disk, count).
 pub type ExtStats = Vec<(String, u64, u64, u64)>;
 
-/// Индекс «папка → отсортированные по размеру подпапки».
+/// Index "folder -> subfolders sorted by size".
 pub type Children = HashMap<PathBuf, Vec<(PathBuf, DirAgg)>>;
 
-/// Строит индекс «папка → подпапки» для дерева и карты.
+/// Builds the "folder -> subfolders" index for the tree and the treemap.
 pub fn build_children(result: &ScanResult) -> Children {
     let mut map: Children = HashMap::new();
     for (p, agg) in &result.dirs {
@@ -96,9 +96,9 @@ pub fn build_children(result: &ScanResult) -> Children {
     map
 }
 
-/// Полностью подготовленные данные для отображения.
+/// Fully prepared data for rendering.
 ///
-/// Тяжёлые вычисления (статистика, индекс папок) выполняются вне UI-потока.
+/// Heavy computation (statistics, folder index) runs outside the UI thread.
 pub struct Prepared {
     pub result: ScanResult,
     pub ext_stats: ExtStats,
@@ -128,7 +128,7 @@ impl Prepared {
     }
 }
 
-/// Параметры фильтрации и сортировки списка файлов.
+/// Filter and sort parameters of the file list.
 #[derive(Clone, Debug)]
 pub struct ViewSpec {
     pub scope: PathBuf,
@@ -141,7 +141,7 @@ pub struct ViewSpec {
     pub sort_desc: bool,
 }
 
-/// Фильтрация и сортировка списка файлов (тяжёлая работа для больших папок).
+/// Filters and sorts the file list (heavy work for large folders).
 pub fn build_view(result: &ScanResult, spec: &ViewSpec) -> Vec<u32> {
     let re = if spec.use_regex && !spec.filter_text.is_empty() {
         regex::Regex::new(&spec.filter_text).ok()
@@ -199,7 +199,7 @@ pub fn build_view(result: &ScanResult, spec: &ViewSpec) -> Vec<u32> {
     view
 }
 
-/// Регистронезависимое сравнение строк без аллокаций.
+/// Case-insensitive string comparison without allocations.
 pub fn ci_cmp(a: &str, b: &str) -> Ordering {
     a.chars()
         .flat_map(char::to_lowercase)
@@ -239,18 +239,18 @@ mod tests {
         let result = ScanResult {
             root: PathBuf::from("/root"),
             files: vec![
-                file("a.zip", 100, 0),    // выгружен в облако
+                file("a.zip", 100, 0),    // offloaded to the cloud
                 file("b.txt", 5, 4096),
                 file("c.zip", 50, 50),
             ],
             ..Default::default()
         };
 
-        // Сортировка по размеру на диске, по убыванию.
+        // Sort by on-disk size, descending.
         let view = build_view(&result, &spec());
         assert_eq!(view, vec![1, 2, 0]);
 
-        // Фильтр по расширению + минимальный размер (по выбранной метрике).
+        // Filter by extension + minimum size (in the selected metric).
         let mut s = spec();
         s.ext_filter = Some("zip".into());
         assert_eq!(build_view(&result, &s), vec![2, 0]);
@@ -259,7 +259,7 @@ mod tests {
         s.min_size = 1024;
         assert_eq!(build_view(&result, &s), vec![1]);
 
-        // Поиск по имени (без учёта регистра).
+        // Search by name (case-insensitive).
         let mut s = spec();
         s.filter_text = "B.TX".into();
         assert_eq!(build_view(&result, &s), vec![1]);
@@ -267,17 +267,17 @@ mod tests {
 }
 
 impl ScanResult {
-    /// Агрегат папки; для корня и любых узлов без записи — нули.
+    /// Folder aggregate; zeros for the root and any node without a record.
     pub fn dir_agg(&self, dir: &std::path::Path) -> DirAgg {
         self.dirs.get(dir).copied().unwrap_or_default()
     }
 }
 
-/// Человекочитаемый размер (бинарные единицы).
+/// Human-readable size (binary units).
 pub fn human_size(b: u64) -> String {
-    const UNITS: [&str; 6] = ["Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ"];
+    const UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
     if b < 1024 {
-        return format!("{b} Б");
+        return format!("{b} B");
     }
     let mut v = b as f64;
     let mut i = 0usize;
@@ -294,7 +294,7 @@ pub fn human_size(b: u64) -> String {
     }
 }
 
-/// Формат unix-времени в миллисекундах: "2026-01-05 14:03".
+/// Formats unix time in milliseconds: "2026-01-05 14:03".
 pub fn format_time(ms: Option<i64>) -> String {
     match ms {
         Some(ms) => match chrono::DateTime::from_timestamp_millis(ms) {
@@ -308,7 +308,7 @@ pub fn format_time(ms: Option<i64>) -> String {
     }
 }
 
-/// Расширение файла в нижнем регистре, без точки ("zip", "" если нет).
+/// Lowercase file extension without the dot ("zip", "" if none).
 pub fn ext_of(name: &str) -> String {
     match name.rsplit_once('.') {
         Some((base, ext)) if !base.is_empty() && !ext.contains(['\\', '/']) && ext.len() <= 12 => {
@@ -318,7 +318,7 @@ pub fn ext_of(name: &str) -> String {
     }
 }
 
-/// Доля part от total в процентах (0..=100).
+/// Share of `part` in `total`, in percent (0..=100).
 pub fn percent(part: u64, total: u64) -> f64 {
     if total == 0 {
         0.0

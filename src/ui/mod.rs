@@ -1,4 +1,4 @@
-//! Основное окно приложения: обзор, дерево папок, файлы, визуализация.
+//! Main application window: overview, folder tree, files, visualization.
 
 pub mod files;
 pub mod tree;
@@ -28,13 +28,13 @@ pub enum Tab {
 }
 
 const MIN_SIZE_CHOICES: [(&str, u64); 7] = [
-    ("любой размер", 0),
-    ("≥ 1 КБ", 1024),
-    ("≥ 10 КБ", 10 * 1024),
-    ("≥ 1 МБ", 1024 * 1024),
-    ("≥ 10 МБ", 10 * 1024 * 1024),
-    ("≥ 100 МБ", 100 * 1024 * 1024),
-    ("≥ 1 ГБ", 1024 * 1024 * 1024),
+    ("any size", 0),
+    ("≥ 1 KB", 1024),
+    ("≥ 10 KB", 10 * 1024),
+    ("≥ 1 MB", 1024 * 1024),
+    ("≥ 10 MB", 10 * 1024 * 1024),
+    ("≥ 100 MB", 100 * 1024 * 1024),
+    ("≥ 1 GB", 1024 * 1024 * 1024),
 ];
 
 pub struct App {
@@ -45,23 +45,23 @@ pub struct App {
 
     scan: Option<ScanHandle>,
     progress: (u64, u64),
-    /// Фаза сохранения в индекс: всего строк.
+    /// Index save phase: total rows.
     save_phase: Option<u64>,
     pub status: String,
 
-    /// Фоновые задачи: загрузка снимков и построение списка файлов.
+    /// Background jobs: snapshot loading and file list building.
     jobs: Jobs,
-    /// Идёт загрузка снимка из индекса: ожидаемое число строк.
+    /// A snapshot is being loaded from the index: expected row count.
     loading: Option<u64>,
-    /// Номер последнего запроса списка (защита от устаревших ответов).
+    /// Sequence number of the last list request (stale-response guard).
     view_seq: u64,
-    /// Список файлов пересчитывается в фоне.
+    /// The file list is being recomputed in the background.
     view_pending: bool,
 
     pub result: Option<Arc<ScanResult>>,
-    /// Индекс «папка → подпапки» для дерева и карты.
+    /// "Folder -> subfolders" index for the tree and the treemap.
     pub children: tree::Children,
-    /// Статистика по расширениям: (расширение, размер, на диске, количество).
+    /// Extension statistics: (extension, size, on-disk, count).
     pub ext_stats: Vec<(String, u64, u64, u64)>,
 
     pub scope: PathBuf,
@@ -74,9 +74,9 @@ pub struct App {
     pub ext_filter: Option<String>,
     pub sort: SortKey,
     pub sort_desc: bool,
-    /// Какой размер показывать: логический или реально на диске.
+    /// Which size to display: logical or actual on-disk.
     pub metric: Metric,
-    /// Отфильтрованные и отсортированные индексы в `result.files`.
+    /// Filtered and sorted indices into `result.files`.
     pub view: Vec<u32>,
     pub view_dirty: bool,
 
@@ -86,8 +86,8 @@ pub struct App {
 
 impl App {
     pub fn new(cc: &eframe::CreationContext) -> Self {
-        // Шрифты: базовый набор egui не содержит многих символов
-        // (▸▾▲▼☁ и др.) — добавляем Noto Sans Symbols 2 (OFL) как fallback.
+        // Fonts: the default egui set lacks many symbols
+        // (▸▾▲▼☁ etc.) - add Noto Sans Symbols 2 (OFL) as a fallback.
         let mut fonts = egui::FontDefinitions::default();
         fonts.font_data.insert(
             "symbols".to_owned(),
@@ -121,7 +121,7 @@ impl App {
             scan: None,
             progress: (0, 0),
             save_phase: None,
-            status: "Выберите папку для сканирования".into(),
+            status: "Select a folder to scan".into(),
             jobs: jobs::start(),
             loading: None,
             view_seq: 0,
@@ -145,13 +145,13 @@ impl App {
             tab: Tab::Files,
         };
 
-        // Открываем индекс; последний снимок загружается в фоне.
+        // Open the index; the latest snapshot loads in the background.
         match Index::open_default() {
             Ok(index) => {
                 app.scans = index.list_scans(200);
                 if let Some(first) = app.scans.first().cloned() {
                     app.status = format!(
-                        "Загрузка снимка от {}…",
+                        "Loading snapshot from {}…",
                         format_time(Some(first.scanned_at_ms))
                     );
                     app.selected_scan = Some(first.id);
@@ -160,17 +160,17 @@ impl App {
                 }
                 app.index = Some(index);
             }
-            Err(e) => app.index_status = Some(format!("Индекс недоступен: {e}")),
+            Err(e) => app.index_status = Some(format!("Index unavailable: {e}")),
         }
 
         app
     }
 
-    // ----------------------------------------------------------------- скан
+    // ------------------------------------------------------------------- scan
 
     fn pick_root(&mut self) {
         if let Some(dir) = rfd::FileDialog::new()
-            .set_title("Выберите папку для сканирования")
+            .set_title("Select a folder to scan")
             .pick_folder()
         {
             self.begin_scan(dir);
@@ -181,7 +181,7 @@ impl App {
         if let Some(scan) = &self.scan {
             scan.cancel();
         }
-        self.status = format!("Сканирование {}…", root.display());
+        self.status = format!("Scanning {}…", root.display());
         self.progress = (0, 0);
         self.save_phase = None;
         self.scan = Some(scanner::start_scan(root, true, true));
@@ -210,7 +210,7 @@ impl App {
                     self.scan = None;
                     self.save_phase = None;
                     self.status = format!(
-                        "Готово: {} файлов, {} за {:.1} с",
+                        "Done: {} files, {} in {:.1} s",
                         entries,
                         human_size(prepared.result.total_size),
                         ms as f64 / 1000.0
@@ -222,7 +222,7 @@ impl App {
                                 self.scans = index.list_scans(200);
                             }
                             let status = std::mem::take(&mut self.status);
-                            self.status = format!("{status} · сохранено в индекс");
+                            self.status = format!("{status} · saved to the index");
                         }
                         (None, Some(e)) => self.index_status = Some(e),
                         _ => {}
@@ -232,21 +232,21 @@ impl App {
                 ScanMsg::Cancelled => {
                     self.scan = None;
                     self.save_phase = None;
-                    self.status = "Сканирование отменено".into();
+                    self.status = "Scan cancelled".into();
                 }
                 _ => {}
             }
         }
     }
 
-    /// События фонового пула задач.
+    /// Events from the background job pool.
     fn pump_jobs(&mut self) {
         while let Ok(ev) = self.jobs.rx.try_recv() {
             match ev {
                 JobEvent::Loaded(prepared) => {
                     self.loading = None;
                     self.status = format!(
-                        "Снимок из индекса от {} ({})",
+                        "Snapshot from {} ({})",
                         format_time(Some(prepared.result.scanned_at_ms)),
                         prepared.result.root.display()
                     );
@@ -254,7 +254,7 @@ impl App {
                 }
                 JobEvent::LoadFailed(e) => {
                     self.loading = None;
-                    self.status = format!("Ошибка загрузки снимка: {e}");
+                    self.status = format!("Snapshot load failed: {e}");
                 }
                 JobEvent::ViewDone { seq, view } => {
                     if seq == self.view_seq {
@@ -266,7 +266,7 @@ impl App {
         }
     }
 
-    /// Принимает готовые данные (все вычисления уже сделаны в фоне).
+    /// Accepts prepared data (all computation already done in the background).
     pub fn apply_prepared(&mut self, p: Prepared) {
         self.scope = p.result.root.clone();
         self.expanded.clear();
@@ -278,17 +278,17 @@ impl App {
         self.view_dirty = true;
     }
 
-    // -------------------------------------------------------------- фильтры
+    // ----------------------------------------------------------------- filters
 
-    /// Просит фоновый поток пересчитать список: фильтр + сортировка.
+    /// Asks the background thread to rebuild the list: filter + sort.
     pub fn request_view(&mut self) {
         self.view_dirty = false;
 
-        // Regex проверяем сразу — мгновенная обратная связь об ошибках.
+        // Validate regex right away for instant feedback.
         self.regex_err = None;
         if self.use_regex && !self.filter_text.is_empty() {
             if let Err(e) = regex::Regex::new(&self.filter_text) {
-                self.regex_err = Some(format!("Ошибка regex: {e}"));
+                self.regex_err = Some(format!("Regex error: {e}"));
                 self.view.clear();
                 self.view_pending = false;
                 return;
@@ -347,25 +347,25 @@ impl App {
             .find(|s| s.id == id)
             .map(|s| s.file_count)
             .unwrap_or(0);
-        // Сразу отмечаем выбранный снимок — меню обновляется без задержки.
+        // Mark the selected snapshot immediately - the menu updates without delay.
         self.selected_scan = Some(id);
-        self.status = "Загрузка снимка из индекса…".into();
+        self.status = "Loading snapshot from the index…".into();
         self.loading = Some(expected);
         let _ = self.jobs.tx.send(Job::LoadScan { id });
     }
 
-    // ---------------------------------------------------------------- панели
+    // ------------------------------------------------------------------ panels
 
     fn top_panel(&mut self, ctx: &egui::Context) {
         egui::TopBottomPanel::top("top").show(ctx, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button("Выбрать папку…").clicked() {
+                if ui.button("Select folder…").clicked() {
                     self.pick_root();
                 }
                 let scanning = self.scan.is_some();
                 if ui
-                    .add_enabled(!scanning, egui::Button::new("Пересканировать"))
+                    .add_enabled(!scanning, egui::Button::new("Rescan"))
                     .clicked()
                 {
                     let root = self
@@ -378,11 +378,11 @@ impl App {
                     }
                 }
                 if scanning {
-                    if ui.button("Отмена").clicked() {
+                    if ui.button("Cancel").clicked() {
                         self.scan.as_ref().unwrap().cancel();
                     }
                     if let Some(total) = self.save_phase {
-                        // Фаза сохранения снимка в индекс.
+                        // Saving the snapshot to the index.
                         let saved = self
                             .scan
                             .as_ref()
@@ -396,7 +396,7 @@ impl App {
                         ui.add(
                             egui::ProgressBar::new(frac)
                                 .desired_width(260.0)
-                                .text(format!("Сохранение в индекс: {saved} / {total}")),
+                                .text(format!("Saving to index: {saved} / {total}")),
                         );
                     } else {
                         ui.add(
@@ -404,7 +404,7 @@ impl App {
                                 .animate(true)
                                 .desired_width(260.0)
                                 .text(format!(
-                                    "Сканирование: {} файлов · {}",
+                                    "Scanning: {} files · {}",
                                     self.progress.0,
                                     human_size(self.progress.1)
                                 )),
@@ -420,23 +420,23 @@ impl App {
                     ui.add(
                         egui::ProgressBar::new(frac)
                             .desired_width(260.0)
-                            .text(format!("Загрузка снимка: {done} / {total}")),
+                            .text(format!("Loading snapshot: {done} / {total}")),
                     );
                 }
 
                 ui.separator();
-                ui.label("Метрика:");
+                ui.label("Metric:");
                 if ui
-                    .selectable_value(&mut self.metric, Metric::Logical, "размер")
-                    .on_hover_text("Сколько файл весит (логический размер)")
+                    .selectable_value(&mut self.metric, Metric::Logical, "size")
+                    .on_hover_text("How much the file weighs (logical size)")
                     .clicked()
                 {
                     self.view_dirty = true;
                 }
                 if ui
-                    .selectable_value(&mut self.metric, Metric::OnDisk, "на диске")
+                    .selectable_value(&mut self.metric, Metric::OnDisk, "on disk")
                     .on_hover_text(
-                        "Сколько файл реально занимает на диске: сжатие, sparse, выгрузка в облако",
+                        "How much the file actually occupies on disk: compression, sparse, cloud offload",
                     )
                     .clicked()
                 {
@@ -460,7 +460,7 @@ impl App {
                                     human_size(s.total_size)
                                 )
                             })
-                            .unwrap_or_else(|| "Снимки индекса".into());
+                            .unwrap_or_else(|| "Index snapshots".into());
                         let mut to_load: Option<i64> = None;
                         let mut to_delete: Option<i64> = None;
                         egui::ComboBox::from_id_salt("scans")
@@ -468,7 +468,7 @@ impl App {
                             .show_ui(ui, |ui| {
                                 for s in &scans {
                                     let text = format!(
-                                        "{} · {} · {} · {} файлов",
+                                        "{} · {} · {} · {} files",
                                         root_label(&s.root),
                                         format_time(Some(s.scanned_at_ms)),
                                         human_size(s.total_size),
@@ -484,7 +484,7 @@ impl App {
                                         }
                                         if ui
                                             .small_button("×")
-                                            .on_hover_text("Удалить снимок из индекса")
+                                            .on_hover_text("Delete this snapshot from the index")
                                             .clicked()
                                         {
                                             to_delete = Some(s.id);
@@ -537,16 +537,16 @@ impl App {
                     ..
                 } = self;
                 let Some(result) = result.as_ref() else {
-                    ui.heading("Обзор");
+                    ui.heading("Overview");
                     ui.add_space(4.0);
                     ui.label(
-                        RichText::new("Нет данных.\nВыберите папку и нажмите «Пересканировать».")
+                        RichText::new("No data yet.\nSelect a folder and press \"Rescan\".")
                             .weak(),
                     );
                     return;
                 };
 
-                ui.heading("Обзор");
+                ui.heading("Overview");
                 ui.add_space(4.0);
                 let metric = self.metric;
                 let total = metric.pick(result.total_size, result.total_on_disk);
@@ -554,7 +554,7 @@ impl App {
                 if result.total_on_disk != result.total_size {
                     ui.label(
                         RichText::new(format!(
-                            "размер {} · на диске {}",
+                            "size {} · on disk {}",
                             human_size(result.total_size),
                             human_size(result.total_on_disk)
                         ))
@@ -564,14 +564,14 @@ impl App {
                 }
                 ui.label(
                     RichText::new(format!(
-                        "{} файлов · {} папок",
+                        "{} files · {} folders",
                         result.file_count, result.dir_count
                     ))
                     .weak(),
                 );
                 ui.label(
                     RichText::new(format!(
-                        "Снимок: {} · {:.1} с",
+                        "Snapshot: {} · {:.1} s",
                         format_time(Some(result.scanned_at_ms)),
                         result.duration_ms as f64 / 1000.0
                     ))
@@ -583,9 +583,9 @@ impl App {
                 let mut collapse = false;
                 let mut clicked: Option<PathBuf> = None;
                 ui.horizontal(|ui| {
-                    ui.heading("Папки");
+                    ui.heading("Folders");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.small_button("свернуть всё").clicked() {
+                        if ui.small_button("collapse all").clicked() {
                             collapse = true;
                         }
                     });
@@ -622,7 +622,7 @@ impl App {
             .default_width(330.0)
             .width_range(250.0..=520.0)
             .show(ctx, |ui| {
-                ui.heading("Детали");
+                ui.heading("Details");
                 ui.add_space(4.0);
                 let Some(f) = self.selected_file().cloned() else {
                     let scope_info = self
@@ -630,7 +630,7 @@ impl App {
                         .as_ref()
                         .map(|r| {
                             format!(
-                                "Текущая папка:\n{}\n{}",
+                                "Current folder:\n{}\n{}",
                                 self.scope.display(),
                                 human_size(r.dir_agg(&self.scope).total_size)
                             )
@@ -638,7 +638,7 @@ impl App {
                         .unwrap_or_default();
                     ui.label(
                         RichText::new(
-                            "Файл не выбран.\n\nКликните по строке в таблице — здесь появятся детали.",
+                            "No file selected.\n\nClick a table row and its details will appear here.",
                         )
                         .weak(),
                     );
@@ -668,23 +668,23 @@ impl App {
                 ui.add_space(6.0);
 
                 ui.label(RichText::new(human_size(f.size)).size(26.0).strong());
-                ui.label(RichText::new(format!("{} байт · размер", f.size)).small().weak());
+                ui.label(RichText::new(format!("{} bytes · size", f.size)).small().weak());
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new(format!("на диске: {}", human_size(f.on_disk)))
+                    RichText::new(format!("on disk: {}", human_size(f.on_disk)))
                         .size(15.0)
                         .strong(),
                 );
                 if f.size > 0 && f.on_disk == 0 {
                     ui.label(
-                        RichText::new("Выгружен в облако — почти не занимает места на диске")
+                        RichText::new("Offloaded to the cloud - takes almost no disk space")
                             .small()
                             .color(Color32::from_rgb(120, 190, 240)),
                     );
                 } else if f.on_disk < f.size {
                     ui.label(
                         RichText::new(format!(
-                            "Сжат или разреженный — экономия {}",
+                            "Compressed or sparse - saves {}",
                             human_size(f.size - f.on_disk)
                         ))
                         .small()
@@ -697,19 +697,19 @@ impl App {
                     .num_columns(2)
                     .spacing([10.0, 6.0])
                     .show(ui, |ui| {
-                        ui.label(RichText::new("Изменён").weak());
+                        ui.label(RichText::new("Modified").weak());
                         ui.label(format_time(f.modified_ms));
                         ui.end_row();
 
-                        ui.label(RichText::new("Доля от корня").weak());
+                        ui.label(RichText::new("Share of root").weak());
                         ui.label(format!("{:.2} %", percent(m.pick(f.size, f.on_disk), total)));
                         ui.end_row();
 
-                        ui.label(RichText::new("Доля от папки").weak());
+                        ui.label(RichText::new("Share of folder").weak());
                         ui.label(format!("{:.2} %", percent(m.pick(f.size, f.on_disk), dir_total)));
                         ui.end_row();
 
-                        ui.label(RichText::new("Путь").weak());
+                        ui.label(RichText::new("Path").weak());
                         ui.label(
                             RichText::new(f.path.display().to_string())
                                 .monospace()
@@ -721,24 +721,24 @@ impl App {
 
                 ui.add_space(10.0);
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Показать в проводнике").clicked() {
+                    if ui.button("Reveal in Explorer").clicked() {
                         if !reveal_in_explorer(&f.path) {
                             self.status =
-                                "Не удалось показать в проводнике: файл не найден?".into();
+                                "Failed to reveal in Explorer: file not found?".into();
                         }
                     }
-                    if ui.button("Открыть").clicked() {
+                    if ui.button("Open").clicked() {
                         if !open_path(&f.path) {
-                            self.status = "Не удалось открыть файл".into();
+                            self.status = "Failed to open the file".into();
                         }
                     }
-                    if ui.button("Копировать путь").clicked() {
+                    if ui.button("Copy path").clicked() {
                         ui.ctx().copy_text(f.path.display().to_string());
-                        self.status = "Путь скопирован в буфер обмена".into();
+                        self.status = "Path copied to clipboard".into();
                     }
                 });
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("В папку файла").clicked() {
+                    if ui.button("Go to file's folder").clicked() {
                         if let Some(parent) = f.path.parent().map(|p| p.to_path_buf()) {
                             self.set_scope(parent.clone());
                             expand_to(&mut self.expanded, &parent);
@@ -754,7 +754,7 @@ impl App {
                 self.request_view();
             }
 
-            // Хлебные крошки.
+            // Breadcrumbs.
             if let Some(root) = self.result.as_ref().map(|r| r.root.clone()) {
                 let scope = self.scope.clone();
                 breadcrumb(ui, &root, &scope, |dir| {
@@ -762,10 +762,10 @@ impl App {
                 });
             }
 
-            // Панель фильтров.
+            // Filter bar.
             ui.horizontal(|ui| {
-                ui.label("Поиск:");
-                let hint = if self.use_regex { "regex…" } else { "имя файла…" };
+                ui.label("Search:");
+                let hint = if self.use_regex { "regex…" } else { "file name…" };
                 ui.add(
                     egui::TextEdit::singleline(&mut self.filter_text)
                         .hint_text(hint)
@@ -773,7 +773,7 @@ impl App {
                 );
                 if ui
                     .selectable_label(self.use_regex, "regex")
-                    .on_hover_text("Фильтр по регулярному выражению (по имени файла)")
+                    .on_hover_text("Filter by regular expression (matched against the file name)")
                     .clicked()
                 {
                     self.use_regex = !self.use_regex;
@@ -784,7 +784,7 @@ impl App {
                     .iter()
                     .find(|(_, v)| *v == self.min_size)
                     .map(|(l, _)| *l)
-                    .unwrap_or("размер");
+                    .unwrap_or("size");
                 egui::ComboBox::from_id_salt("min_size")
                     .selected_text(min_label)
                     .show_ui(ui, |ui| {
@@ -797,21 +797,21 @@ impl App {
                     });
 
                 let ext_label = match &self.ext_filter {
-                    None => "все типы".to_string(),
-                    Some(e) if e.is_empty() => "без расширения".to_string(),
+                    None => "all types".to_string(),
+                    Some(e) if e.is_empty() => "no extension".to_string(),
                     Some(e) => format!(".{e}"),
                 };
                 egui::ComboBox::from_id_salt("ext_filter")
                     .selected_text(ext_label)
                     .show_ui(ui, |ui| {
-                        if ui.selectable_label(self.ext_filter.is_none(), "все типы").clicked() {
+                        if ui.selectable_label(self.ext_filter.is_none(), "all types").clicked() {
                             self.ext_filter = None;
                             self.view_dirty = true;
                         }
                         if ui
                             .selectable_label(
                                 self.ext_filter.as_deref() == Some(""),
-                                "без расширения",
+                                "no extension",
                             )
                             .clicked()
                         {
@@ -820,7 +820,7 @@ impl App {
                         }
                         for (ext, _size, _od, count) in self.ext_stats.iter().take(40) {
                             let text = if ext.is_empty() {
-                                "(без расширения)".to_string()
+                                "(no extension)".to_string()
                             } else {
                                 format!(".{ext}  ·  {count}")
                             };
@@ -834,7 +834,7 @@ impl App {
                         }
                     });
 
-                if ui.button("Сброс").clicked() {
+                if ui.button("Reset").clicked() {
                     self.filter_text.clear();
                     self.use_regex = false;
                     self.min_size = 0;
@@ -851,18 +851,18 @@ impl App {
                 );
             }
 
-            // Вкладки + индикатор состояния списка.
+            // Tabs + list status indicator.
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut self.tab, Tab::Files, "Файлы");
-                ui.selectable_value(&mut self.tab, Tab::Treemap, "Карта папок");
-                ui.selectable_value(&mut self.tab, Tab::Exts, "Расширения");
+                ui.selectable_value(&mut self.tab, Tab::Files, "Files");
+                ui.selectable_value(&mut self.tab, Tab::Treemap, "Folder map");
+                ui.selectable_value(&mut self.tab, Tab::Exts, "Extensions");
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if self.view_pending {
                         ui.spinner();
-                        ui.label(RichText::new("Пересчёт списка…").small().weak());
+                        ui.label(RichText::new("Rebuilding the list…").small().weak());
                     } else {
                         ui.label(
-                            RichText::new(format!("{} файлов в списке", self.view.len()))
+                            RichText::new(format!("{} files in the list", self.view.len()))
                                 .small()
                                 .weak(),
                         );
@@ -873,7 +873,7 @@ impl App {
 
             if self.result.is_none() {
                 ui.centered_and_justified(|ui| {
-                    ui.label(RichText::new("Нажмите «Выбрать папку…» для начала").weak());
+                    ui.label(RichText::new("Press \"Select folder…\" to start").weak());
                 });
                 return;
             }
@@ -900,7 +900,7 @@ impl App {
         } = self;
         let Some(result) = result.as_ref() else { return };
 
-        // Элементы карты: все подпапки и файлы текущей папки, по убыванию метрики.
+        // Map items: all subfolders and files of the current folder, by metric desc.
         enum Target {
             Dir(PathBuf),
             File(u32),
@@ -922,8 +922,8 @@ impl App {
         }
         entries.sort_by(|a, b| b.0.cmp(&a.0));
 
-        // Крупные объекты показываем поимённо, хвост агрегируем —
-        // все папки представлены на карте пропорционально размеру.
+        // Show big items by name, aggregate the tail -
+        // every folder is on the map, proportional to its size.
         const MAX_ITEMS: usize = 28;
         let mut items: Vec<treemap::TmEntry> = Vec::new();
         let mut targets: Vec<Option<Target>> = Vec::new();
@@ -954,7 +954,7 @@ impl App {
         if tail_count > 0 {
             targets.push(None);
             items.push(treemap::TmEntry {
-                label: format!("Ещё: {tail_count} шт."),
+                label: format!("More: {tail_count}"),
                 value: tail_value,
                 tag: items.len(),
                 is_dir: false,
@@ -989,7 +989,7 @@ impl App {
             .collect();
         rows.sort_by(|a, b| b.1.cmp(&a.1));
         if rows.is_empty() {
-            ui.label(RichText::new("Нет данных").weak());
+            ui.label(RichText::new("No data").weak());
             return;
         }
         let max = rows.first().map(|r| r.1).unwrap_or(1).max(1);
@@ -1000,7 +1000,7 @@ impl App {
                     let mut clicked = false;
                     ui.horizontal(|ui| {
                         let label = if ext.is_empty() {
-                            "(без расширения)".to_string()
+                            "(no extension)".to_string()
                         } else {
                             format!(".{ext}")
                         };
@@ -1037,7 +1037,7 @@ impl App {
                 }
                 ui.add_space(6.0);
                 ui.label(
-                    RichText::new("Клик по полосе — фильтровать файлы по расширению")
+                    RichText::new("Click a bar to filter files by extension")
                         .small()
                         .weak(),
                 );
@@ -1054,14 +1054,14 @@ impl eframe::App for App {
         self.details_panel(ctx);
         self.central_panel(ctx);
 
-        // Пока идёт фоновая работа — перерисовываемся, чтобы обновлять прогресс.
+        // Keep repainting while background work runs, to refresh progress.
         if self.scan.is_some() || self.loading.is_some() || self.view_pending {
             ctx.request_repaint_after(std::time::Duration::from_millis(120));
         }
     }
 }
 
-/// Короткое имя корня сканирования (последняя компонента пути).
+/// Short name of the scan root (the last path component).
 fn root_label(root: &str) -> String {
     Path::new(root)
         .file_name()
@@ -1069,7 +1069,7 @@ fn root_label(root: &str) -> String {
         .unwrap_or_else(|| root.to_string())
 }
 
-/// Разворачивает цепочку папок до `dir` в дереве.
+/// Expands the chain of folders up to `dir` in the tree.
 pub fn expand_to(expanded: &mut HashSet<PathBuf>, dir: &Path) {
     let mut cur = dir.to_path_buf();
     loop {
@@ -1081,7 +1081,7 @@ pub fn expand_to(expanded: &mut HashSet<PathBuf>, dir: &Path) {
     }
 }
 
-/// Хлебные крошки: корень → текущая папка.
+/// Breadcrumbs: root -> current folder.
 fn breadcrumb(ui: &mut Ui, root: &Path, scope: &Path, mut on_nav: impl FnMut(PathBuf)) {
     ui.horizontal_wrapped(|ui| {
         let root_name = root
@@ -1107,8 +1107,8 @@ fn breadcrumb(ui: &mut Ui, root: &Path, scope: &Path, mut on_nav: impl FnMut(Pat
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if ui
-                .button("В проводнике")
-                .on_hover_text("Открыть текущую папку в проводнике Windows")
+                .button("Open in Explorer")
+                .on_hover_text("Open the current folder in Windows Explorer")
                 .clicked()
             {
                 open_path(scope);
@@ -1117,8 +1117,8 @@ fn breadcrumb(ui: &mut Ui, root: &Path, scope: &Path, mut on_nav: impl FnMut(Pat
     });
 }
 
-/// Показать файл/папку в проводнике Windows (выделенным).
-/// `false` — не удалось (например, файл удалён).
+/// Reveal a file/folder in Windows Explorer (selected).
+/// Returns `false` on failure (e.g. the file is gone).
 pub fn reveal_in_explorer(path: &Path) -> bool {
     #[cfg(windows)]
     {
@@ -1134,7 +1134,7 @@ pub fn reveal_in_explorer(path: &Path) -> bool {
     }
 }
 
-/// Открыть файл/папку стандартным приложением. `false` — не удалось.
+/// Open a file/folder with the default app. Returns `false` on failure.
 pub fn open_path(path: &Path) -> bool {
     #[cfg(windows)]
     {
@@ -1149,7 +1149,7 @@ pub fn open_path(path: &Path) -> bool {
     }
 }
 
-/// Win32-интеграция с проводником (надёжнее, чем вызов `explorer` с аргументами).
+/// Win32 Explorer integration (more reliable than shelling out to `explorer`).
 #[cfg(windows)]
 mod win {
     use std::ffi::{c_void, OsStr, OsString};
@@ -1187,17 +1187,17 @@ mod win {
         s.encode_wide().chain(std::iter::once(0)).collect()
     }
 
-    /// Открывает проводник и выделяет файл/папку.
+    /// Opens Explorer and selects the file/folder.
     pub fn reveal(path: &Path) -> bool {
         unsafe {
-            // Shell-функции требуют инициализации COM; повторный вызов безопасен.
+            // Shell functions need COM initialized; repeated calls are safe.
             let hr = CoInitializeEx(std::ptr::null_mut(), 0x2); // COINIT_APARTMENTTHREADED
             let need_uninit = hr >= 0;
             let mut ok = false;
             let w = wide(path.as_os_str());
             let pidl = ILCreateFromPathW(w.as_ptr());
             if !pidl.is_null() {
-                // cidl = 0: выделить сам элемент, указанный в pidl.
+                // cidl = 0: select the item itself, described by pidl.
                 ok = SHOpenFolderAndSelectItems(pidl, 0, std::ptr::null(), 0) >= 0;
                 ILFree(pidl);
             }
@@ -1208,7 +1208,7 @@ mod win {
                 return true;
             }
         }
-        // Запасной вариант с корректным форматом кавычек: explorer /select,"путь".
+        // Fallback with correct quoting: explorer /select,"path".
         let mut arg = OsString::from("/select,\"");
         arg.push(path.as_os_str());
         arg.push("\"");
@@ -1218,7 +1218,7 @@ mod win {
             .is_ok()
     }
 
-    /// Открывает файл/папку стандартным приложением (ShellExecuteW).
+    /// Opens a file/folder with the default app (ShellExecuteW).
     pub fn open(path: &Path) -> bool {
         let file = wide(path.as_os_str());
         let verb = wide(OsStr::new("open"));

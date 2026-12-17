@@ -1,5 +1,5 @@
-; SpaceFinder — установщик для Windows (NSIS)
-; Сборка: makensis setup.nsi (запускать из корня проекта)
+; SpaceFinder - Windows installer (NSIS)
+; Build: makensis setup.nsi (run from the project root)
 
 !include "MUI2.nsh"
 
@@ -11,7 +11,7 @@
 Name "${APP_NAME} ${APP_VERSION}"
 OutFile "dist/SpaceFinder-Setup-${APP_VERSION}.exe"
 
-; Установка только для текущего пользователя — без запроса UAC
+; Per-user installation - no UAC prompt
 InstallDir "$LOCALAPPDATA\Programs\${APP_NAME}"
 InstallDirRegKey HKCU "Software\${APP_NAME}" "InstallDir"
 RequestExecutionLevel user
@@ -29,11 +29,11 @@ VIAddVersionKey /LANG=0 "CompanyName" "${APP_PUBLISHER}"
 
 Var StartMenuFolder
 
-; ------------------------------ интерфейс ------------------------------
+; ------------------------------ UI -----------------------------------
 
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "Запустить ${APP_NAME}"
+!define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME}"
 !define MUI_STARTMENUPAGE_REGISTRY_ROOT "HKCU"
 !define MUI_STARTMENUPAGE_REGISTRY_KEY "Software\${APP_NAME}"
 !define MUI_STARTMENUPAGE_REGISTRY_VALUENAME "StartMenuFolder"
@@ -51,7 +51,7 @@ Var StartMenuFolder
 !insertmacro MUI_LANGUAGE "Russian"
 !insertmacro MUI_LANGUAGE "English"
 
-; ------------------------------ установка ------------------------------
+; ------------------------------ install ------------------------------
 
 Section "SpaceFinder" SEC_MAIN
   SectionIn RO
@@ -62,14 +62,14 @@ Section "SpaceFinder" SEC_MAIN
   WriteUninstaller "$INSTDIR\uninstall.exe"
   WriteRegStr HKCU "Software\${APP_NAME}" "InstallDir" $INSTDIR
 
-  ; Меню «Пуск»
+  ; Start menu
   !insertmacro MUI_STARTMENU_WRITE_BEGIN Application
     CreateDirectory "$SMPROGRAMS\$StartMenuFolder"
     CreateShortCut "$SMPROGRAMS\$StartMenuFolder\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
-    CreateShortCut "$SMPROGRAMS\$StartMenuFolder\Удалить ${APP_NAME}.lnk" "$INSTDIR\uninstall.exe"
+    CreateShortCut "$SMPROGRAMS\$StartMenuFolder\Uninstall ${APP_NAME}.lnk" "$INSTDIR\uninstall.exe"
   !insertmacro MUI_STARTMENU_WRITE_END
 
-  ; Запись в «Установка и удаление программ» (Панель управления)
+  ; Add/Remove Programs entry (Control Panel)
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayName" "${APP_NAME} ${APP_VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "Publisher" "${APP_PUBLISHER}"
@@ -81,12 +81,12 @@ Section "SpaceFinder" SEC_MAIN
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" "NoRepair" 1
 SectionEnd
 
-Section /o "Ярлык на рабочем столе" SEC_DESK
+Section /o "Desktop shortcut" SEC_DESK
   SetShellVarContext current
   CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
 SectionEnd
 
-; ------------------------------ удаление ------------------------------
+; ------------------------------ uninstall ----------------------------
 
 Section "Uninstall"
   SetShellVarContext current
@@ -97,13 +97,13 @@ Section "Uninstall"
   RMDir "$INSTDIR"
 
   Delete "$SMPROGRAMS\$StartMenuFolder\${APP_NAME}.lnk"
-  Delete "$SMPROGRAMS\$StartMenuFolder\Удалить ${APP_NAME}.lnk"
+  Delete "$SMPROGRAMS\$StartMenuFolder\Uninstall ${APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\$StartMenuFolder"
   Delete "$DESKTOP\${APP_NAME}.lnk"
 
-  ; Данные (индекс сканирований) удаляются только по явному согласию.
+  ; Data (scan index) is only deleted on explicit confirmation.
   IfSilent keepdata
-  MessageBox MB_YESNO|MB_ICONQUESTION "Удалить данные ${APP_NAME}?$\n$\nИндекс сканирований и настройки ($LOCALAPPDATA\${APP_NAME})." IDNO keepdata
+  MessageBox MB_YESNO|MB_ICONQUESTION "Delete ${APP_NAME} data?$\n$\nScan index and settings ($LOCALAPPDATA\${APP_NAME})." IDNO keepdata
     RMDir /r "$LOCALAPPDATA\${APP_NAME}"
   keepdata:
 

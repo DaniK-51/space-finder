@@ -1,99 +1,101 @@
 # SpaceFinder
 
-Проводник для Windows, заточенный под поиск и просмотр **самых больших файлов**
-в директории. Быстрый параллельный обход, визуализация занятого места и
-SQLite-индекс, чтобы не пересканировать одно и то же дважды.
+A Windows file explorer built around finding and inspecting the **largest
+files** in a directory. Fast parallel scanning, disk-usage visualization and a
+SQLite index so the same folder is never scanned twice.
 
-## Возможности
+## Features
 
-- **Сканирование** любой папки (рекурсивно, параллельно, с прогрессом и отменой)
-- **Два размера**: сколько файл весит и сколько **реально занимает на диске**
-  (NTFS-сжатие, sparse-файлы, выгруженные в облако плейсхолдеры Яндекс.Диска/OneDrive
-  занимают ~0) с переключателем метрики «размер / на диске»
-- **Таблица файлов** с сортировкой по имени / размеру / размеру на диске / типу / дате
-- **Фильтры**: подстрока по имени, регулярное выражение, минимальный размер, расширение
-- **Карта папок (treemap)** — что съедает место; клик — переход в подпапку
-- **Дерево папок** с полосками объёма и процентами
-- **Статистика по расширениям** с полосами; клик — фильтрация
-- **Детали файла**: оба размера, точные байты, доля от корня/папки, дата, полный путь,
-  значками и подсказками (выгружен в облако / сжат)
-- **Интеграция с проводником**: «Показать в проводнике» (с выделением файла),
-  «Открыть» стандартной программой, копирование пути
-- **Индексация**: каждый скан сохраняется в SQLite
-  (`%LOCALAPPDATA%\SpaceFinder\index.db`); при запуске сразу показывается
-  последний снимок без пересчёта, история снимков доступна в выпадающем списке
+- **Scanning** of any folder (recursive, parallel, with progress and cancellation)
+- **Two sizes**: how much a file weighs and how much it **actually occupies on
+  disk** (NTFS compression, sparse files, cloud-offloaded placeholders of
+  Yandex.Disk/OneDrive take ~0) with a "size / on disk" metric toggle
+- **File table** sorted by name / size / on-disk size / type / date
+- **Filters**: name substring, regular expression, minimum size, extension
+- **Folder map (treemap)** of what takes the space; click to descend into a subfolder
+- **Folder tree** with size bars and percentages
+- **Per-extension statistics** with bars; click to filter
+- **File details**: both sizes, exact bytes, share of root/folder, date, full
+  path, badges and tooltips (offloaded to the cloud / compressed)
+- **Explorer integration**: "Reveal in Explorer" (with the file selected), open
+  with the default app, copy path
+- **Indexing**: every scan is stored in SQLite
+  (`%LOCALAPPDATA%\SpaceFinder\index.db`); on startup the latest snapshot is
+  shown right away without rescanning, snapshot history is in the dropdown
 
-## Использование
+## Installation
 
-1. Запустите `spacefinder.exe`
-2. Нажмите «Выбрать папку…» и укажите директорию
-3. Дождитесь окончания сканирования — слева обзор и дерево, в центре файлы
-4. Кликните по строке файла — справа появятся детали и кнопки действий
-5. Кнопка «Пересканировать» обновляет данные; в индексе хранится последний снимок каждой папки
+Run `dist/SpaceFinder-Setup-0.1.0.exe`:
 
-## Установка
+- per-user installation (`%LOCALAPPDATA%\Programs\SpaceFinder`) — **no UAC prompt**
+- Start menu shortcuts (and an optional desktop one)
+- an Add/Remove Programs entry, so uninstalling is done the standard way
+- the uninstaller asks whether to delete the data (scan index); on silent
+  uninstall (`uninstall.exe /S`) the data is always kept
 
-Запустите `dist/SpaceFinder-Setup-0.1.0.exe`:
+## Build
 
-- установка только для текущего пользователя (`%LOCALAPPDATA%\Programs\SpaceFinder`) — **без запроса UAC**
-- ярлыки в меню «Пуск» (и опционально на рабочем столе)
-- запись в «Приложения и компоненты» — удаление штатным способом
-- деинсталлятор спрашивает, удалять ли данные (индекс сканирований);
-  при тихом удалении (`uninstall.exe /S`) данные всегда сохраняются
-
-## Сборка
-
-Одной командой (см. `build-installer.sh`):
-
-Собирается кросс-компиляцией из Linux (WSL) в Windows:
+One command (see `build-installer.sh`):
 
 ```bash
-# Rust + цель MSVC
+# Rust + MSVC target
 rustup target add x86_64-pc-windows-msvc
 
-# clang/lld (например, извлечённые из .deb без root) + cargo-xwin + nsis
-apt-get download nsis nsis-common          # и clang-18 lld-18 libllvm18 …
-dpkg -x *.deb ~/local/nsis                 # извлечение без root
+# clang/lld (e.g. extracted from .deb without root) + cargo-xwin + nsis
+apt-get download nsis nsis-common          # and clang-18 lld-18 libllvm18 ...
+dpkg -x *.deb ~/local/nsis                 # extract without root
 cargo install cargo-xwin
 
-# собрать exe и установщик
+# build the exe and the installer
 ./build-installer.sh
 ```
 
-Или по отдельности:
+Or step by step:
+
+```bash
 cargo xwin build --release --target x86_64-pc-windows-msvc
-# результат: target/x86_64-pc-windows-msvc/release/spacefinder.exe
+# result: target/x86_64-pc-windows-msvc/release/spacefinder.exe
 ```
 
-Или нативно на Windows (нужен Visual Studio Build Tools):
+Or natively on Windows (requires Visual Studio Build Tools):
 
 ```bash
 cargo build --release
 ```
 
-## Архитектура
+## Usage
+
+1. Run `spacefinder.exe`
+2. Press "Select folder…" and pick a directory
+3. Wait for the scan — overview and tree on the left, files in the center
+4. Click a file row — details and action buttons appear on the right
+5. The "Rescan" button refreshes the data; the index keeps the latest snapshot
+   of each folder
+
+## Architecture
 
 ```
 src/
-  main.rs        — точка входа, окно приложения
-  model.rs       — FileEntry, DirAgg, ScanResult, форматирование
-  scanner.rs     — параллельный обход (rayon), прогресс, отмена
-  index.rs       — SQLite-индекс: снимки, файлы, агрегаты папок
+  main.rs        — entry point, application window
+  model.rs       — FileEntry, DirAgg, ScanResult, formatting
+  scanner.rs     — parallel walk (rayon), progress, cancellation
+  jobs.rs        — background jobs: snapshot loading, file list building
+  index.rs       — SQLite index: snapshots, files, folder aggregates
   ui/
-    mod.rs       — панели: обзор, фильтры, вкладки, детали
-    tree.rs      — дерево папок с полосками объёма
-    files.rs     — таблица файлов (egui_extras)
-    treemap.rs   — treemap-визуализация
+    mod.rs       — panels: overview, filters, tabs, details
+    tree.rs      — folder tree with size bars
+    files.rs     — file table (egui_extras)
+    treemap.rs   — treemap visualization
 ```
 
-## Примечания
+## Notes
 
-- Для отрисовки символов (▸▾▲▼☁ и др.) вшит шрифт **Noto Sans Symbols 2**
-  по лицензии SIL Open Font License 1.1 (`src/fonts/`).
-- Размер на диске считается через `GetCompressedFileSizeW` — запрос метаданных
-  не скачивает файлы из облака.
-- Симлинки и junction-точки не обходятся (защита от циклов).
-- Скрытые/системные файлы Windows пропускаются (`$RECYCLE.BIN`,
-  `System Volume Information`, скрытые атрибуты).
-- Индекс хранит по одному (последнему) снимку на папку: новое сканирование
-  заменяет старый снимок; лишние удаляются кнопкой «×» в списке.
+- For symbols (▸▾▲▼☁ etc.) the **Noto Sans Symbols 2** font is bundled under
+  the SIL Open Font License 1.1 (`src/fonts/`).
+- On-disk size is measured with `GetCompressedFileSizeW`; the metadata query
+  does not download cloud files.
+- Symlinks and junction points are not followed (cycle protection).
+- Hidden/system Windows files are skipped (`$RECYCLE.BIN`,
+  `System Volume Information`, hidden attributes).
+- The index keeps one (latest) snapshot per folder: a new scan replaces the old
+  snapshot; extra ones can be deleted with the "×" button in the list.

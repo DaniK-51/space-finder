@@ -1,17 +1,17 @@
-//! Treemap-визуализация: что занимает место в текущей папке.
+//! Treemap visualization: what takes space in the current folder.
 
 use eframe::egui::{self, pos2, Color32, FontId, Rect, Sense, Ui};
 
-/// Элемент карты: подпапка или файл.
+/// A map item: a subfolder or a file.
 pub struct TmEntry {
     pub label: String,
     pub value: u64,
-    /// Идентификатор для возврата при клике (устанавливается вызывающим).
+    /// Identifier returned on click (assigned by the caller).
     pub tag: usize,
     pub is_dir: bool,
 }
 
-/// Показывает treemap; возвращает `tag` элемента, по которому кликнули.
+/// Renders the treemap; returns the `tag` of the clicked item.
 pub fn show(ui: &mut Ui, entries: &[TmEntry], height: f32) -> Option<usize> {
     let (response, painter) =
         ui.allocate_painter(egui::vec2(ui.available_width(), height), Sense::click());
@@ -61,7 +61,7 @@ pub fn show(ui: &mut Ui, entries: &[TmEntry], height: f32) -> Option<usize> {
             );
         }
 
-        // Подписи — если элемент достаточно большой.
+        // Labels, if the item is big enough.
         if r.width() > 52.0 && r.height() > 26.0 {
             let text_color = Color32::from_gray(20);
             let mut label = e.label.clone();
@@ -89,7 +89,7 @@ pub fn show(ui: &mut Ui, entries: &[TmEntry], height: f32) -> Option<usize> {
         }
     }
 
-    // Подсказка под картой.
+    // Hint below the map.
     if let Some(tag) = hovered {
         let e = &entries[tag];
         ui.label(
@@ -102,14 +102,14 @@ pub fn show(ui: &mut Ui, entries: &[TmEntry], height: f32) -> Option<usize> {
             .weak(),
         );
     } else {
-        ui.label(egui::RichText::new("Клик — открыть подпапку / выбрать файл").weak());
+        ui.label(egui::RichText::new("Click to open a subfolder / select a file").weak());
     }
 
     clicked
 }
 
-/// Бинарный treemap: рекурсивно делим список по половине суммы значений,
-/// а прямоугольник — по длинной стороне. Результат — (прямоугольник, индекс).
+/// Binary treemap: recursively split the list near the half of the value sum
+/// and the rectangle along its longer side. Output: (rectangle, index).
 fn layout(entries: &[TmEntry], rect: Rect, out: &mut Vec<(Rect, usize)>) {
     if entries.is_empty() || rect.area() <= 1.0 {
         return;
@@ -123,7 +123,7 @@ fn layout(entries: &[TmEntry], rect: Rect, out: &mut Vec<(Rect, usize)>) {
         return;
     }
 
-    // Разрезаем список так, чтобы первая часть была близка к total/2.
+    // Split the list so that the first part is close to total/2.
     let half = total as f64 / 2.0;
     let mut acc = 0u64;
     let mut k = 0usize;
@@ -132,14 +132,14 @@ fn layout(entries: &[TmEntry], rect: Rect, out: &mut Vec<(Rect, usize)>) {
         k += 1;
     }
     if k == 0 {
-        // Первый элемент больше половины суммы — отдаём ему его долю,
-        // иначе frac был бы 0 и его прямоугольник исчез бы.
+        // If the first item exceeds half the sum, give it its share,
+        // otherwise frac would be 0 and its rectangle would vanish.
         k = 1;
         acc = entries[0].value;
     }
     let frac = acc as f64 / total as f64;
 
-    // Половины с зазором между ними.
+    // The two halves with a gap between them.
     let gap = 1.5;
     let (a, b) = if rect.width() >= rect.height() {
         let split_x = rect.min.x + rect.width() * frac as f32;
@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn every_item_gets_a_rect_and_biggest_is_proportional() {
-        // Первый элемент больше половины суммы — исторически ломал раскладку.
+        // The first item exceeds half the sum - historically broke the layout.
         let values = [90u64, 5, 3, 2];
         let entries: Vec<TmEntry> = values
             .iter()
@@ -184,13 +184,13 @@ mod tests {
         let mut out = Vec::new();
         layout(&entries, rect, &mut out);
 
-        // Все элементы на карте.
+        // Every item is on the map.
         assert_eq!(out.len(), values.len());
         for (r, tag) in &out {
-            assert!(r.area() > 0.0, "элемент {tag} получил нулевой прямоугольник");
+            assert!(r.area() > 0.0, "item {tag} got a zero rectangle");
         }
 
-        // Крупный элемент занимает пропорциональную долю площади.
+        // The biggest item takes a proportional share of the area.
         let total: u64 = values.iter().sum();
         let (big_rect, big_tag) = out
             .iter()
@@ -200,7 +200,7 @@ mod tests {
         let expected = values[0] as f32 / total as f32 * rect.area();
         assert!(
             (big_rect.area() - expected).abs() < rect.area() * 0.03,
-            "площадь {} вместо {expected}",
+            "area {} instead of {expected}",
             big_rect.area()
         );
     }

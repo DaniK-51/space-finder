@@ -2,7 +2,7 @@
 name = "spacefinder"
 version = "0.1.0"
 edition = "2021"
-description = "Проводник для поиска и визуализации самых больших файлов"
+description = "File explorer for finding and visualizing the largest files"
 
 [dependencies]
 eframe = "0.31"

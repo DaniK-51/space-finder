@@ -1,4 +1,4 @@
-//! Дерево папок с полосками объёма.
+//! Folder tree with size bars.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -9,7 +9,7 @@ use crate::model::{human_size, percent, DirAgg, Metric};
 
 pub use crate::model::Children;
 
-/// Рисует дерево подпапок `dir`. Возвращает папку, выбранную кликом.
+/// Draws the subtree of `dir`. Returns the folder clicked by the user.
 pub fn show(
     ui: &mut Ui,
     children: &Children,
@@ -54,7 +54,7 @@ fn row(
     );
     let painter = ui.painter();
 
-    // Полоса объёма на фоне строки.
+    // Size bar behind the row.
     let val = metric.pick_agg(&agg);
     let frac = if root_total == 0 {
         0.0
@@ -70,7 +70,7 @@ fn row(
     let is_expanded = expanded.contains(child);
     let has_children = children.get(child).map(|c| !c.is_empty()).unwrap_or(false);
 
-    // Стрелка.
+    // Arrow.
     let arrow_rect = Rect::from_min_size(rect.min, egui::vec2(16.0, height));
     let arrow = if has_children {
         if is_expanded {
@@ -89,7 +89,7 @@ fn row(
         Color32::from_gray(150),
     );
 
-    // Имя папки (обрезаем, если не влезает).
+    // Folder name (truncated to fit).
     let name = child
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
@@ -114,7 +114,7 @@ fn row(
         Color32::from_gray(215),
     );
 
-    // Размер справа.
+    // Size on the right.
     painter.text(
         pos2(rect.max.x - 6.0, rect.center().y),
         egui::Align2::RIGHT_CENTER,
@@ -137,7 +137,7 @@ fn row(
         return Some(child.to_path_buf());
     }
 
-    // Рекурсия: только развёрнутые узлы.
+    // Recursion: expanded nodes only.
     if is_expanded {
         if let Some(c) = show(ui, children, expanded, child, depth + 1, metric, root_total) {
             return Some(c);

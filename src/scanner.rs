@@ -8,12 +8,12 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use crate::index::Index;
 use crate::model::{ext_of, DirAgg, FileEntry, Prepared, ScanResult};
 
-/// Сообщения фонового сканирования.
+/// Messages from the background scan.
 pub enum ScanMsg {
     Progress { entries: u64, bytes: u64 },
-    /// Началось сохранение снимка в индекс (всего файлов).
+    /// Snapshot save to the index has started (total files).
     Saving { total: u64 },
-    /// Скан завершён. `saved_id` — снимок в индексе, `save_err` — ошибка сохранения.
+    /// Scan finished. `saved_id` is the index snapshot, `save_err` the save failure.
     Done {
         prepared: Box<Prepared>,
         saved_id: Option<i64>,
@@ -22,11 +22,11 @@ pub enum ScanMsg {
     Cancelled,
 }
 
-/// Ручка на запущенный скан: канал сообщений, отмена, прогресс сохранения.
+/// Handle to a running scan: message channel, cancellation, save progress.
 pub struct ScanHandle {
     pub rx: Receiver<ScanMsg>,
     pub cancel: Arc<AtomicBool>,
-    /// Сколько строк уже сохранено в индекс (фаза сохранения).
+    /// How many rows have been saved to the index (save phase).
     pub save_progress: Arc<AtomicU64>,
 }
 
@@ -45,9 +45,9 @@ struct Shared {
     skip_hidden: bool,
 }
 
-/// Запускает сканирование `root` в фоновом потоке (параллельный обход).
+/// Starts scanning `root` in a background thread (parallel walk).
 ///
-/// `save` — сохранить снимок в индекс после сканирования (там же, в фоне).
+/// `save` stores a snapshot in the index after scanning (same thread, off-UI).
 pub fn start_scan(root: PathBuf, skip_hidden: bool, save: bool) -> ScanHandle {
     let (tx, rx) = channel();
     let cancel = Arc::new(AtomicBool::new(false));
@@ -82,7 +82,7 @@ fn run(
     };
 
     let stop = AtomicBool::new(false);
-    // Поток-репортёр: шлёт прогресс каждые 100 мс.
+    // Reporter thread: sends progress every 100 ms.
     let tx_progress = tx.clone();
     std::thread::scope(|scope| {
         scope.spawn(|| {
@@ -111,7 +111,7 @@ fn run(
     let dir_list = shared.dirs.into_inner().unwrap();
     let result = aggregate(root, files, dir_list, started.elapsed().as_millis() as u64);
 
-    // Сохранение в индекс — в этом же фоновом потоке, UI не блокируется.
+    // Saving to the index happens in this background thread; the UI is never blocked.
     let mut saved_id = None;
     let mut save_err = None;
     if save {
@@ -121,9 +121,9 @@ fn run(
         match Index::open_default() {
             Ok(index) => match index.save_scan(&result, Some(&save_progress)) {
                 Ok(id) => saved_id = Some(id),
-                Err(e) => save_err = Some(format!("Не удалось сохранить в индекс: {e}")),
+                Err(e) => save_err = Some(format!("Failed to save to the index: {e}")),
             },
-            Err(e) => save_err = Some(format!("Индекс недоступен: {e}")),
+            Err(e) => save_err = Some(format!("Index unavailable: {e}")),
         }
     }
 
@@ -135,7 +135,7 @@ fn run(
     });
 }
 
-/// Рекурсивный параллельный обход: подпапки раздаются в пул rayon.
+/// Recursive parallel walk: subfolders are dispatched to the rayon pool.
 fn walk_dir<'s>(s: &rayon::Scope<'s>, dir: &Path, sh: &'s Shared) {
     if sh.cancel.load(Relaxed) {
         return;
@@ -154,7 +154,7 @@ fn walk_dir<'s>(s: &rayon::Scope<'s>, dir: &Path, sh: &'s Shared) {
         }
         let Ok(ent) = ent else { continue };
         let Ok(ft) = ent.file_type() else { continue };
-        // Симлинки/джанкшены пропускаем — защита от циклов.
+        // Skip symlinks and junctions - cycle protection.
         if ft.is_symlink() {
             continue;
         }
@@ -218,7 +218,7 @@ fn is_hidden(_ent: &std::fs::DirEntry) -> bool {
 
 #[cfg(windows)]
 fn is_hidden_dir(_parent: &Path, name: &str) -> bool {
-    // Имена вида "$RECYCLE.BIN", "System Volume Information" и т.п.
+    // Names like "$RECYCLE.BIN", "System Volume Information" etc.
     name.starts_with('$')
         || name.eq_ignore_ascii_case("System Volume Information")
         || name.starts_with('.')
@@ -229,16 +229,16 @@ fn is_hidden_dir(_parent: &Path, name: &str) -> bool {
     name.starts_with('.')
 }
 
-/// Реально занятые байты на диске.
+/// Bytes actually occupied on disk.
 ///
-/// На Windows — GetCompressedFileSizeW: учитывает NTFS-сжатие, sparse-файлы
-/// и плейсхолдеры облачных дисков (Яндекс.Диск, OneDrive): выгруженный в облако
-/// файл весит почти 0. Запрос метаданных не скачивает файл.
+/// On Windows: GetCompressedFileSizeW - accounts for NTFS compression, sparse files
+/// and cloud drive placeholders (Yandex.Disk, OneDrive): a file offloaded
+/// to the cloud weighs almost 0. The metadata query does not download the file.
 #[cfg(windows)]
 fn on_disk_of(path: &Path, _md: &std::fs::Metadata, logical: u64) -> u64 {
     use std::os::windows::ffi::OsStrExt;
 
-    // Префикс \\?\ для длинных путей (> 260 символов).
+    // The \\?\ prefix for long paths (> 260 chars).
     let mut wide: Vec<u16> = Vec::with_capacity(path.as_os_str().len() + 4);
     if !path.as_os_str().to_string_lossy().starts_with(r"\\?\") {
         wide.extend(r"\\?\".encode_utf16());
@@ -256,7 +256,7 @@ fn on_disk_of(path: &Path, _md: &std::fs::Metadata, logical: u64) -> u64 {
     }
 }
 
-/// На не-Windows приближаем занятое место через фактические блоки ФС.
+/// On non-Windows, approximate usage via actual filesystem blocks.
 #[cfg(not(windows))]
 fn on_disk_of(_path: &Path, md: &std::fs::Metadata, logical: u64) -> u64 {
     use std::os::unix::fs::MetadataExt;
@@ -275,7 +275,7 @@ extern "system" {
     fn GetLastError() -> u32;
 }
 
-/// Собирает агрегаты папок из плоского списка файлов.
+/// Builds folder aggregates from a flat file list.
 fn aggregate(
     root: PathBuf,
     files: Vec<FileEntry>,
@@ -306,7 +306,7 @@ fn aggregate(
         }
     }
 
-    // Количество подпапок для каждого узла.
+    // Number of subfolders for each node.
     let keys: Vec<PathBuf> = dirs.keys().cloned().collect();
     for d in &keys {
         if let Some(parent) = d.parent() {
@@ -356,7 +356,7 @@ mod tests {
                 name: "two.bin".into(),
                 ext: "bin".into(),
                 size: 50,
-                on_disk: 0, // выгружен в облако
+                on_disk: 0, // offloaded to the cloud
                 modified_ms: None,
             },
         ];
@@ -391,7 +391,7 @@ mod tests {
                     result = Some(prepared.result);
                     break;
                 }
-                ScanMsg::Cancelled => panic!("неожиданная отмена"),
+                ScanMsg::Cancelled => panic!("unexpected cancellation"),
                 _ => {}
             }
         }
@@ -400,7 +400,7 @@ mod tests {
         assert_eq!(r.total_size, 4099);
         assert_eq!(r.dir_agg(&dir).total_size, 4099);
         assert_eq!(r.dir_agg(&sub).total_size, 4096);
-        // Занятое на диске не меньше логического для обычных файлов.
+        // On-disk size is not less than logical for regular files.
         assert!(r.total_on_disk >= r.total_size);
 
         std::fs::remove_dir_all(&dir).ok();
