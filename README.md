@@ -28,7 +28,8 @@ SQLite index so the same folder is never scanned twice.
 
 ## Installation
 
-Run `SpaceFinder-Setup-<version>.exe` from the CI build:
+Run `SpaceFinder-Setup-<version>.exe` from the
+[Releases](https://github.com/DaniK-51/space-finder/releases) page:
 
 - per-user installation (`%LOCALAPPDATA%\Programs\SpaceFinder`) — **no UAC prompt**
 - Start menu shortcuts (and an optional desktop one)
