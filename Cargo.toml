@@ -6,7 +6,7 @@ description = "File explorer for finding and visualizing the largest files"
 
 [dependencies]
 eframe = "0.31"
-egui_extras = "0.31"
+egui_extras = "0.38"
 rayon = "1"
 chrono = "0.4"
 regex = "1"
