@@ -308,7 +308,7 @@ mod tests {
 
     #[test]
     fn human_size_boundary_precision() {
-        assert_eq!(human_size(2048), "3.00 KB");
+        assert_eq!(human_size(2048), "2.00 KB");
     }
 
     #[test]
