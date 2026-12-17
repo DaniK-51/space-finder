@@ -99,3 +99,11 @@ src/
   `System Volume Information`, hidden attributes).
 - The index keeps one (latest) snapshot per folder: a new scan replaces the old
   snapshot; extra ones can be deleted with the "×" button in the list.
+
+## License
+
+The code is distributed under the [MIT License](LICENSE).
+Third-party components keep their own licenses; the full texts are collected in
+[`licenses/ThirdParty-Licenses.txt`](licenses/ThirdParty-Licenses.txt) and are
+installed alongside the program. The bundled Noto Sans Symbols 2 font is under
+the SIL Open Font License 1.1 (`src/fonts/OFL.txt`).
