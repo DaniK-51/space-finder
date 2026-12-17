@@ -108,10 +108,11 @@ impl App {
         visuals.slider_trailing_fill = true;
         visuals.selection.bg_fill = Color32::from_rgb(45, 90, 140);
         cc.egui_ctx.set_visuals(visuals);
-        let mut style = (*cc.egui_ctx.style()).clone();
-        style.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        style.spacing.button_padding = egui::vec2(10.0, 4.0);
-        cc.egui_ctx.set_style(style);
+        let theme = cc.egui_ctx.theme();
+        cc.egui_ctx.style_mut_of(theme, |style| {
+            style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+            style.spacing.button_padding = egui::vec2(10.0, 4.0);
+        });
 
         let mut app = App {
             index: None,
@@ -356,8 +357,8 @@ impl App {
 
     // ------------------------------------------------------------------ panels
 
-    fn top_panel(&mut self, ctx: &egui::Context) {
-        egui::TopBottomPanel::top("top").show(ctx, |ui| {
+    fn top_panel(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::top("top").show(ui, |ui| {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 if ui.button("Select folder…").clicked() {
@@ -523,12 +524,12 @@ impl App {
         });
     }
 
-    fn side_panel(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::left("left")
+    fn side_panel(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::left("left")
             .resizable(true)
-            .default_width(310.0)
-            .width_range(240.0..=460.0)
-            .show(ctx, |ui| {
+            .default_size(310.0)
+            .size_range(240.0..=460.0)
+            .show(ui, |ui| {
                 let App {
                     result,
                     children,
@@ -616,12 +617,12 @@ impl App {
             });
     }
 
-    fn details_panel(&mut self, ctx: &egui::Context) {
-        egui::SidePanel::right("right")
+    fn details_panel(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::right("right")
             .resizable(true)
-            .default_width(330.0)
-            .width_range(250.0..=520.0)
-            .show(ctx, |ui| {
+            .default_size(330.0)
+            .size_range(250.0..=520.0)
+            .show(ui, |ui| {
                 ui.heading("Details");
                 ui.add_space(4.0);
                 let Some(f) = self.selected_file().cloned() else {
@@ -746,8 +747,8 @@ impl App {
             });
     }
 
-    fn central_panel(&mut self, ctx: &egui::Context) {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    fn central_panel(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default().show(ui, |ui| {
             if self.view_dirty {
                 self.request_view();
             }
@@ -1044,18 +1045,22 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    /// Non-UI work: pump background results, drive repainting.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.pump_scan();
         self.pump_jobs();
-        self.top_panel(ctx);
-        self.side_panel(ctx);
-        self.details_panel(ctx);
-        self.central_panel(ctx);
 
         // Keep repainting while background work runs, to refresh progress.
         if self.scan.is_some() || self.loading.is_some() || self.view_pending {
             ctx.request_repaint_after(std::time::Duration::from_millis(120));
         }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.top_panel(ui);
+        self.side_panel(ui);
+        self.details_panel(ui);
+        self.central_panel(ui);
     }
 }
 
