@@ -121,15 +121,15 @@ pub fn show(ui: &mut egui::Ui, app: &mut App) {
                         resp.context_menu(|ui| {
                             if ui.button("Reveal in Explorer").clicked() {
                                 actions.reveal = Some(f.path.clone());
-                                ui.close_menu();
+                                ui.close();
                             }
                             if ui.button("Open").clicked() {
                                 actions.open = Some(f.path.clone());
-                                ui.close_menu();
+                                ui.close();
                             }
                             if ui.button("Copy path").clicked() {
                                 actions.copy = Some(f.path.clone());
-                                ui.close_menu();
+                                ui.close();
                             }
                         });
                     });
