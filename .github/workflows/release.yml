@@ -39,7 +39,7 @@ jobs:
           Copy-Item .github/installer/setup.nsi staging/setup.nsi
           Set-Location staging
           makensis /DAPP_VERSION=$version setup.nsi
-          Get-ChildItem staging | Select-Object Name, Length
+          Get-ChildItem | Select-Object Name, Length
           $hashes = Get-ChildItem *.exe | ForEach-Object {
             "$( (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() )  $( $_.Name )"
           }
