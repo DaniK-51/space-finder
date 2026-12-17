@@ -1,0 +1,28 @@
+name: Bug report
+description: Report something broken in SpaceFinder
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, expected behavior, actual behavior
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: App version or the CI run / commit you are using
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version, specifics of the scanned folder (huge tree, cloud-offloaded files, symlinks...)
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots / logs
+      description: Anything else that helps to understand the problem

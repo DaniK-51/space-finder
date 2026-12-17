@@ -1,5 +1,8 @@
 # SpaceFinder
 
+[![CI](https://github.com/DaniK-51/space-finder/actions/workflows/ci.yml/badge.svg)](https://github.com/DaniK-51/space-finder/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A Windows file explorer built around finding and inspecting the **largest
 files** in a directory. Fast parallel scanning, disk-usage visualization and a
 SQLite index so the same folder is never scanned twice.
