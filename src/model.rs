@@ -296,6 +296,29 @@ mod tests {
     }
 
     #[test]
+    fn human_size_formats_binary_units() {
+        assert_eq!(human_size(0), "0 B");
+        assert_eq!(human_size(512), "512 B");
+        assert_eq!(human_size(1024), "1.00 KB");
+        assert_eq!(human_size(1536), "1.50 KB");
+        assert_eq!(human_size(10 * 1024), "10.0 KB");
+        assert_eq!(human_size(150 * 1024 * 1024), "150 MB");
+        assert_eq!(human_size(2 * 1024 * 1024 * 1024), "2.00 GB");
+    }
+
+    #[test]
+    fn human_size_boundary_precision() {
+        assert_eq!(human_size(2048), "2.00 KB");
+    }
+
+    #[test]
+    fn percent_shares() {
+        assert_eq!(percent(50, 100), 50.0);
+        assert_eq!(percent(1, 0), 0.0);
+        assert_eq!(percent(1, 3), 100.0 / 3.0);
+    }
+
+    #[test]
     fn build_view_filters_and_sorts() {
         let result = ScanResult {
             root: PathBuf::from("/root"),
