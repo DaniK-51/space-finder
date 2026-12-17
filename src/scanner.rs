@@ -384,18 +384,13 @@ mod tests {
         std::fs::write(dir.join("small.txt"), b"abc").unwrap();
 
         let handle = start_scan(dir.clone(), false, false);
-        let mut result = None;
-        loop {
+        let r = loop {
             match handle.rx.recv().unwrap() {
-                ScanMsg::Done { prepared, .. } => {
-                    result = Some(prepared.result);
-                    break;
-                }
+                ScanMsg::Done { prepared, .. } => break prepared.result,
                 ScanMsg::Cancelled => panic!("unexpected cancellation"),
                 _ => {}
             }
-        }
-        let r = result.unwrap();
+        };
         assert_eq!(r.file_count, 2);
         assert_eq!(r.total_size, 4099);
         assert_eq!(r.dir_agg(&dir).total_size, 4099);

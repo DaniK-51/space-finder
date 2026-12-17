@@ -403,13 +403,13 @@ mod tests {
             loaded
                 .files
                 .iter()
-                .any(|f| f.path == PathBuf::from("/root/sub/b.bin") && f.size == 20 && f.on_disk == 16)
+                .any(|f| f.path == Path::new("/root/sub/b.bin") && f.size == 20 && f.on_disk == 16)
         );
         assert!(
             loaded
                 .files
                 .iter()
-                .any(|f| f.path == PathBuf::from("/root/a.txt") && f.modified_ms.is_some())
+                .any(|f| f.path == Path::new("/root/a.txt") && f.modified_ms.is_some())
         );
         assert_eq!(loaded.dirs.len(), 1);
         assert_eq!(loaded.total_size, 30);

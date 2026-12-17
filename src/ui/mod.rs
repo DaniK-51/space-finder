@@ -721,16 +721,14 @@ impl App {
 
                 ui.add_space(10.0);
                 ui.horizontal_wrapped(|ui| {
-                    if ui.button("Reveal in Explorer").clicked() {
-                        if !reveal_in_explorer(&f.path) {
-                            self.status =
-                                "Failed to reveal in Explorer: file not found?".into();
-                        }
+                    if ui.button("Reveal in Explorer").clicked()
+                        && !reveal_in_explorer(&f.path)
+                    {
+                        self.status =
+                            "Failed to reveal in Explorer: file not found?".into();
                     }
-                    if ui.button("Open").clicked() {
-                        if !open_path(&f.path) {
-                            self.status = "Failed to open the file".into();
-                        }
+                    if ui.button("Open").clicked() && !open_path(&f.path) {
+                        self.status = "Failed to open the file".into();
                     }
                     if ui.button("Copy path").clicked() {
                         ui.ctx().copy_text(f.path.display().to_string());
@@ -920,7 +918,7 @@ impl App {
                 }
             }
         }
-        entries.sort_by(|a, b| b.0.cmp(&a.0));
+        entries.sort_by_key(|(value, _)| std::cmp::Reverse(*value));
 
         // Show big items by name, aggregate the tail -
         // every folder is on the map, proportional to its size.
@@ -987,7 +985,7 @@ impl App {
             .iter()
             .map(|(ext, size, on_disk, count)| (ext.clone(), m.pick(*size, *on_disk), *count))
             .collect();
-        rows.sort_by(|a, b| b.1.cmp(&a.1));
+        rows.sort_by_key(|(_, value, _)| std::cmp::Reverse(*value));
         if rows.is_empty() {
             ui.label(RichText::new("No data").weak());
             return;

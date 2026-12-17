@@ -91,7 +91,7 @@ pub fn build_children(result: &ScanResult) -> Children {
         }
     }
     for list in map.values_mut() {
-        list.sort_by(|a, b| b.1.total_size.cmp(&a.1.total_size));
+        list.sort_by_key(|(_, agg)| std::cmp::Reverse(agg.total_size));
     }
     map
 }
@@ -118,7 +118,7 @@ impl Prepared {
             .into_iter()
             .map(|(ext, (size, on_disk, count))| (ext, size, on_disk, count))
             .collect();
-        ext_stats.sort_by(|a, b| b.1.cmp(&a.1));
+        ext_stats.sort_by_key(|e| std::cmp::Reverse(e.1));
         let children = build_children(&result);
         Prepared {
             result,
@@ -206,66 +206,6 @@ pub fn ci_cmp(a: &str, b: &str) -> Ordering {
         .cmp(b.chars().flat_map(char::to_lowercase))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn file(name: &str, size: u64, on_disk: u64) -> FileEntry {
-        FileEntry {
-            path: PathBuf::from("/root").join(name),
-            name: name.into(),
-            ext: ext_of(name),
-            size,
-            on_disk,
-            modified_ms: None,
-        }
-    }
-
-    fn spec() -> ViewSpec {
-        ViewSpec {
-            scope: PathBuf::from("/root"),
-            filter_text: String::new(),
-            use_regex: false,
-            min_size: 0,
-            ext_filter: None,
-            metric: Metric::OnDisk,
-            sort: SortKey::OnDisk,
-            sort_desc: true,
-        }
-    }
-
-    #[test]
-    fn build_view_filters_and_sorts() {
-        let result = ScanResult {
-            root: PathBuf::from("/root"),
-            files: vec![
-                file("a.zip", 100, 0),    // offloaded to the cloud
-                file("b.txt", 5, 4096),
-                file("c.zip", 50, 50),
-            ],
-            ..Default::default()
-        };
-
-        // Sort by on-disk size, descending.
-        let view = build_view(&result, &spec());
-        assert_eq!(view, vec![1, 2, 0]);
-
-        // Filter by extension + minimum size (in the selected metric).
-        let mut s = spec();
-        s.ext_filter = Some("zip".into());
-        assert_eq!(build_view(&result, &s), vec![2, 0]);
-
-        let mut s = spec();
-        s.min_size = 1024;
-        assert_eq!(build_view(&result, &s), vec![1]);
-
-        // Search by name (case-insensitive).
-        let mut s = spec();
-        s.filter_text = "B.TX".into();
-        assert_eq!(build_view(&result, &s), vec![1]);
-    }
-}
-
 impl ScanResult {
     /// Folder aggregate; zeros for the root and any node without a record.
     pub fn dir_agg(&self, dir: &std::path::Path) -> DirAgg {
@@ -324,5 +264,65 @@ pub fn percent(part: u64, total: u64) -> f64 {
         0.0
     } else {
         part as f64 * 100.0 / total as f64
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(name: &str, size: u64, on_disk: u64) -> FileEntry {
+        FileEntry {
+            path: PathBuf::from("/root").join(name),
+            name: name.into(),
+            ext: ext_of(name),
+            size,
+            on_disk,
+            modified_ms: None,
+        }
+    }
+
+    fn spec() -> ViewSpec {
+        ViewSpec {
+            scope: PathBuf::from("/root"),
+            filter_text: String::new(),
+            use_regex: false,
+            min_size: 0,
+            ext_filter: None,
+            metric: Metric::OnDisk,
+            sort: SortKey::OnDisk,
+            sort_desc: true,
+        }
+    }
+
+    #[test]
+    fn build_view_filters_and_sorts() {
+        let result = ScanResult {
+            root: PathBuf::from("/root"),
+            files: vec![
+                file("a.zip", 100, 0),    // offloaded to the cloud
+                file("b.txt", 5, 4096),
+                file("c.zip", 50, 50),
+            ],
+            ..Default::default()
+        };
+
+        // Sort by on-disk size, descending.
+        let view = build_view(&result, &spec());
+        assert_eq!(view, vec![1, 2, 0]);
+
+        // Filter by extension + minimum size (in the selected metric).
+        let mut s = spec();
+        s.ext_filter = Some("zip".into());
+        assert_eq!(build_view(&result, &s), vec![2, 0]);
+
+        let mut s = spec();
+        s.min_size = 1024;
+        assert_eq!(build_view(&result, &s), vec![1]);
+
+        // Search by name (case-insensitive).
+        let mut s = spec();
+        s.filter_text = "B.TX".into();
+        assert_eq!(build_view(&result, &s), vec![1]);
     }
 }

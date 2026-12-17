@@ -21,7 +21,7 @@ pub fn show(
 ) -> Option<PathBuf> {
     let mut clicked = None;
     let mut subdirs = children.get(dir).cloned().unwrap_or_default();
-    subdirs.sort_by(|a, b| metric.pick_agg(&b.1).cmp(&metric.pick_agg(&a.1)));
+    subdirs.sort_by_key(|(_, agg)| std::cmp::Reverse(metric.pick_agg(agg)));
     for (child, agg) in &subdirs {
         if let Some(c) = row(ui, children, expanded, child, *agg, depth, metric, root_total) {
             clicked = Some(c);
