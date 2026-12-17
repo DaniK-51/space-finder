@@ -6,7 +6,7 @@
 !define APP_NAME     "SpaceFinder"
 ; Overridable from the command line: makensis /DAPP_VERSION=x.y.z setup.nsi
 !ifndef APP_VERSION
-!define APP_VERSION  "0.1.0"
+!define APP_VERSION  "0.1.1"
 !endif
 !define APP_EXE      "spacefinder.exe"
 !define APP_PUBLISHER "Daniyar"
