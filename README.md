@@ -25,7 +25,7 @@ SQLite index so the same folder is never scanned twice.
 
 ## Installation
 
-Run `dist/SpaceFinder-Setup-0.1.0.exe`:
+Run `SpaceFinder-Setup-<version>.exe` from the CI build:
 
 - per-user installation (`%LOCALAPPDATA%\Programs\SpaceFinder`) — **no UAC prompt**
 - Start menu shortcuts (and an optional desktop one)
@@ -35,33 +35,8 @@ Run `dist/SpaceFinder-Setup-0.1.0.exe`:
 
 ## Build
 
-One command (see `build-installer.sh`):
-
-```bash
-# Rust + MSVC target
-rustup target add x86_64-pc-windows-msvc
-
-# clang/lld (e.g. extracted from .deb without root) + cargo-xwin + nsis
-apt-get download nsis nsis-common          # and clang-18 lld-18 libllvm18 ...
-dpkg -x *.deb ~/local/nsis                 # extract without root
-cargo install cargo-xwin
-
-# build the exe and the installer
-./build-installer.sh
-```
-
-Or step by step:
-
-```bash
-cargo xwin build --release --target x86_64-pc-windows-msvc
-# result: target/x86_64-pc-windows-msvc/release/spacefinder.exe
-```
-
-Or natively on Windows (requires Visual Studio Build Tools):
-
-```bash
-cargo build --release
-```
+Builds and installers are produced by CI; the repository contains no local
+build scripts.
 
 ## Usage
 

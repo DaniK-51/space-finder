@@ -1,8 +1,8 @@
 # AGENTS.md
 
 SpaceFinder: a Windows GUI file explorer for finding and visualizing the largest
-files. Rust + egui, cross-compiled to Windows from WSL. Build entry point:
-`build-installer.sh`; product overview and manual build steps: `README.md`.
+files. Rust + egui, targeting Windows. Build and packaging live in CI;
+product overview: `README.md`.
 
 ## Language
 
